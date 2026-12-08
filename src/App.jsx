@@ -22,7 +22,7 @@ const nav = [
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
 
-function mapResource(row, likeCount = 0) {
+function safeExternalUrl(value) {\n  try {\n    const url = new URL(value);\n    return ["https:", "http:"].includes(url.protocol) ? url.toString() : "";\n  } catch {\n    return "";\n  }\n}\n\nfunction mapResource(row, likeCount = 0) {
   return {
     id: row.id,
     title: row.title,
@@ -33,8 +33,8 @@ function mapResource(row, likeCount = 0) {
     level: "Community",
     likes: likeCount,
     color: colorByType[row.resource_type] || "cyan",
-    sourceUrl: row.source_url,
-    thumbnail_url: row.thumbnail_url
+    sourceUrl: safeExternalUrl(row.source_url),
+    thumbnail_url: safeExternalUrl(row.thumbnail_url)
   };
 }
 
@@ -169,7 +169,7 @@ function App() {
       title: form.title.trim(),
       description: form.description.trim(),
       resource_type: form.type,
-      source_url: form.link.trim(),
+      source_url: safeLink,
       status: "draft"
     });
     setFormBusy(false);
