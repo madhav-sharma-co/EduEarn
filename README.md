@@ -40,7 +40,7 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 
 ## Next stages
 
-1. Provision the first moderator membership, then test the review queue with separate creator and moderator accounts.
+1. Follow [the first moderator setup guide](docs/first-moderator-setup.md), then test the review queue with separate creator and moderator accounts.
 2. Add profile editing and creator subscription flows.
 4. Add secure storage uploads and reporting tools.
 5. Add tests, accessibility checks and deployment.
