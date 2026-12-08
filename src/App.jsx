@@ -386,8 +386,13 @@ function App() {
       const upload = await supabase.storage.from("eduearn-private").upload(path, selectedFile, {
         contentType: selectedFile.type, upsert: false
       });
-      if (upload.error) error = upload.error;
-      else {
+      if (upload.error) {
+        error = upload.error;
+        if (previousPath) {
+          await supabase.from("resources").update({ storage_path: previousPath, source_url: null })
+            .eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+        }
+      } else {
         const linked = await supabase.from("resources").update({ storage_path: path, source_url: null })
           .eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
         error = linked.error;
