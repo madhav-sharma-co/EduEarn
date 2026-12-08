@@ -22,7 +22,16 @@ const nav = [
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
 
-function safeExternalUrl(value) {\n  try {\n    const url = new URL(value);\n    return ["https:", "http:"].includes(url.protocol) ? url.toString() : "";\n  } catch {\n    return "";\n  }\n}\n\nfunction mapResource(row, likeCount = 0) {
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+function mapResource(row, likeCount = 0) {
   return {
     id: row.id,
     title: row.title,
