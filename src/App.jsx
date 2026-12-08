@@ -64,6 +64,9 @@ function App() {
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [editingDraftId, setEditingDraftId] = useState(null);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
+  const [isModerator, setIsModerator] = useState(false);
+  const [reviewQueue, setReviewQueue] = useState([]);
+  const [moderationBusyId, setModerationBusyId] = useState(null);
   const [form, setForm] = useState({ title: "", type: "Notes", description: "", link: "", categoryId: "" });
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -107,6 +110,19 @@ function App() {
     setDraftsLoading(false);
   }
 
+  async function loadModerationQueue(userId) {
+    if (!supabase || !userId) { setIsModerator(false); setReviewQueue([]); return; }
+    const { data: membership, error: membershipError } = await supabase
+      .from("moderators").select("user_id").eq("user_id", userId).maybeSingle();
+    if (membershipError || !membership) { setIsModerator(false); setReviewQueue([]); return; }
+    setIsModerator(true);
+    const { data, error } = await supabase.from("resources")
+      .select("id,title,description,resource_type,source_url,category_id,created_at,category:categories(name),creator:profiles(display_name)")
+      .eq("status", "pending_review").order("created_at", { ascending: true });
+    if (error) setNotice("The moderation queue could not be loaded.");
+    else setReviewQueue(data || []);
+  }
+
   async function loadPersonalActivity(userId) {
     if (!supabase || !userId) {
       setSaved([]);
@@ -129,12 +145,14 @@ function App() {
       setSession(data.session);
       loadPersonalActivity(data.session?.user?.id);
       loadCreatorDrafts(data.session?.user?.id);
+      loadModerationQueue(data.session?.user?.id);
     });
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
+      loadModerationQueue(nextSession?.user?.id);
     });
     return () => {
       active = false;
@@ -217,6 +235,17 @@ function App() {
     setShowPublish(true);
   }
 
+  async function moderateResource(id, status) {
+    if (!isModerator || !session?.user || !supabase) return;
+    setModerationBusyId(id);
+    const { error } = await supabase.from("resources").update({ status }).eq("id", id).eq("status", "pending_review");
+    setModerationBusyId(null);
+    if (error) { setNotice("We couldn't update this review. Please try again."); return; }
+    setReviewQueue(current => current.filter(item => item.id !== id));
+    setNotice(status === "published" ? "Resource approved and published." : "Resource rejected. The creator can revise and resubmit it.");
+    if (status === "published") await loadResources();
+  }
+
   async function submitDraftForReview(id) {
     if (!session?.user || !supabase) return;
     setDeleteBusyId(id);
@@ -244,6 +273,8 @@ function App() {
       setSaved([]);
       setLiked([]);
       setDrafts([]);
+      setIsModerator(false);
+      setReviewQueue([]);
       go("Home");
       setNotice("You have signed out.");
     }
@@ -272,7 +303,7 @@ function App() {
       <footer className="page-footer"><span>© 2026 Axion Co. · EduEarn</span><span>Learn <i>·</i> Create <i>·</i> Grow</span></footer>
     </main>
     {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">NEW CONTRIBUTION</span><h2>{editingDraftId ? "Edit your resource draft" : "Create a resource draft"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }}><X/></button></div><label>Resource title<input required maxLength="120" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Category<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option>Notes</option><option>Course</option><option>Video</option><option>PDF</option></select></label><label>Description<textarea required maxLength="1000" rows="3" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What will learners get from this?"/></label><label>Resource link<input type="url" required value={form.link} onChange={e => setForm({...form,link:e.target.value})} placeholder="https://..."/></label><button className="primary-btn full-btn" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : editingDraftId ? "Update private draft" : "Save private draft"} <ArrowRight size={16}/></button><p className="modal-disclaimer">This saves a private draft to your creator account. It is not uploaded or published online.</p></form></div>}
-    {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+    {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
   </div>;
 }
 
