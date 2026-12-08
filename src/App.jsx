@@ -159,7 +159,7 @@ function App() {
     setPage("Creator");
     const [profileResult, resourcesResult, subscriptionsResult] = await Promise.all([
       supabase.from("profiles").select("id,username,display_name,bio,avatar_url,account_type").eq("id", userId).maybeSingle(),
-      supabase.from("resources").select("id,title,description,resource_type,source_url,thumbnail_url,created_at,category:categories(name),creator:profiles(id,username,display_name,bio,avatar_url,account_type)").eq("creator_id", userId).eq("status", "published").order("created_at", { ascending: false }),
+      supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,created_at,category:categories(name),creator:profiles(id,username,display_name,bio,avatar_url,account_type)").eq("creator_id", userId).eq("status", "published").order("created_at", { ascending: false }),
       supabase.from("creator_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("creator_id", userId)
     ]);
     if (profileResult.error || !profileResult.data) {
@@ -177,7 +177,15 @@ function App() {
       return acc;
     }, {});
     setPublicCreator(profileResult.data);
-    setCreatorResources(rows.map(row => mapResource(row, counts[row.id] || 0)));
+    const creatorItems = await Promise.all(rows.map(async row => {
+      let fileUrl = "";
+      if (row.storage_path) {
+        const { data: signed } = await supabase.storage.from("eduearn-private").createSignedUrl(row.storage_path, 3600);
+        fileUrl = signed?.signedUrl || "";
+      }
+      return { ...mapResource(row, counts[row.id] || 0), sourceUrl: safeExternalUrl(row.source_url) || fileUrl };
+    }));
+    setCreatorResources(creatorItems);
     setCreatorSubscriberCount(subscriptionsResult.count || 0);
     if (session?.user && session.user.id !== userId) {
       const { data: subscription } = await supabase.from("creator_subscriptions").select("creator_id").eq("subscriber_id", session.user.id).eq("creator_id", userId).maybeSingle();
@@ -432,6 +440,11 @@ function App() {
   async function deleteDraft(id) {
     if (!session?.user || !supabase) return;
     setDeleteBusyId(id);
+    const draft = drafts.find(item => item.id === id);
+    if (draft?.storage_path) {
+      const { error: fileError } = await supabase.storage.from("eduearn-private").remove([draft.storage_path]);
+      if (fileError) { setDeleteBusyId(null); setNotice("We couldn't remove the attached file. Please try again."); return; }
+    }
     const { error } = await supabase.from("resources").delete().eq("id", id).eq("creator_id", session.user.id).eq("status", "draft");
     setDeleteBusyId(null);
     if (error) setNotice("We couldn't delete that draft. Please try again.");
