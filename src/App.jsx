@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BookOpen, Bookmark, Check, Compass, FileText,
   GraduationCap, Heart, Home, Layers3, Menu, PlayCircle, Plus, Search,
-  ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X
+  ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2
 } from "lucide-react";
 import AuthModal from "./components/AuthModal.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
@@ -59,7 +59,12 @@ function App() {
   const [notice, setNotice] = useState("");
   const [loadingResources, setLoadingResources] = useState(false);
   const [formBusy, setFormBusy] = useState(false);
-  const [form, setForm] = useState({ title: "", type: "Notes", description: "", link: "" });
+  const [drafts, setDrafts] = useState([]);
+  const [creatorCategories, setCreatorCategories] = useState([]);
+  const [draftsLoading, setDraftsLoading] = useState(false);
+  const [editingDraftId, setEditingDraftId] = useState(null);
+  const [deleteBusyId, setDeleteBusyId] = useState(null);
+  const [form, setForm] = useState({ title: "", type: "Notes", description: "", link: "", categoryId: "" });
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
 
@@ -89,6 +94,19 @@ function App() {
     setLoadingResources(false);
   }
 
+  async function loadCreatorDrafts(userId) {
+    if (!supabase || !userId) { setDrafts([]); return; }
+    setDraftsLoading(true);
+    const [{ data, error }, { data: cats }] = await Promise.all([
+      supabase.from("resources").select("id,title,description,resource_type,source_url,category_id,created_at").eq("creator_id", userId).eq("status", "draft").order("created_at", { ascending: false }),
+      supabase.from("categories").select("id,name").order("name")
+    ]);
+    if (error) setNotice("We couldn't load your creator drafts. Please refresh and try again.");
+    else setDrafts(data || []);
+    setCreatorCategories(cats || []);
+    setDraftsLoading(false);
+  }
+
   async function loadPersonalActivity(userId) {
     if (!supabase || !userId) {
       setSaved([]);
@@ -110,11 +128,13 @@ function App() {
       if (!active) return;
       setSession(data.session);
       loadPersonalActivity(data.session?.user?.id);
+      loadCreatorDrafts(data.session?.user?.id);
     });
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       loadPersonalActivity(nextSession?.user?.id);
+      loadCreatorDrafts(nextSession?.user?.id);
     });
     return () => {
       active = false;
@@ -173,22 +193,37 @@ function App() {
       return;
     }
     setFormBusy(true);
-    const { error } = await supabase.from("resources").insert({
-      creator_id: session.user.id,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      resource_type: form.type,
-      source_url: safeLink,
-      status: "draft"
-    });
+    const safeLink = safeExternalUrl(form.link.trim());
+    if (!safeLink) { setFormBusy(false); setNotice("Please enter a valid http or https resource link."); return; }
+    const draftPayload = { title: form.title.trim(), description: form.description.trim(), resource_type: form.type, source_url: safeLink, category_id: form.categoryId || null };
+    const { error } = editingDraftId
+      ? await supabase.from("resources").update(draftPayload).eq("id", editingDraftId).eq("creator_id", session.user.id).eq("status", "draft")
+      : await supabase.from("resources").insert({ ...draftPayload, creator_id: session.user.id, status: "draft" });
     setFormBusy(false);
     if (error) {
       setNotice(error.message || "We couldn't save your draft. Please try again.");
       return;
     }
-    setNotice("Your draft has been saved to your creator account. It is not public yet.");
+    setNotice(editingDraftId ? "Your draft has been updated." : "Your draft has been saved to your creator account. It is not public yet.");
     setShowPublish(false);
-    setForm({ title: "", type: "Notes", description: "", link: "" });
+    setEditingDraftId(null);
+    setForm({ title: "", type: "Notes", description: "", link: "", categoryId: "" });
+    await loadCreatorDrafts(session.user.id);
+  }
+
+  function openDraftEditor(draft) {
+    setEditingDraftId(draft.id);
+    setForm({ title: draft.title || "", type: draft.resource_type || "Notes", description: draft.description || "", link: draft.source_url || "", categoryId: draft.category_id || "" });
+    setShowPublish(true);
+  }
+
+  async function deleteDraft(id) {
+    if (!session?.user || !supabase) return;
+    setDeleteBusyId(id);
+    const { error } = await supabase.from("resources").delete().eq("id", id).eq("creator_id", session.user.id).eq("status", "draft");
+    setDeleteBusyId(null);
+    if (error) setNotice("We couldn't delete that draft. Please try again.");
+    else { setDrafts(current => current.filter(draft => draft.id !== id)); setNotice("Draft deleted."); }
   }
 
   async function signOut() {
