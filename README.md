@@ -16,6 +16,7 @@ npm run dev
 - Database-backed creator dashboard to list, create, edit and delete private drafts
 - Category selection on resource drafts; edits and deletes are scoped to the signed-in owner
 - Submit private drafts for moderation review; creator permissions cannot directly publish or delete reviewed resources
+- Moderator-only review queue with approve/publish and reject actions, enforced by separate moderator membership and database policies
 - Discover and Home load only published resources from Supabase
 - Resource cards show creator, category, type, link and community like count
 - Signed-in users can save/unsave resources and like/unlike published resources
@@ -39,7 +40,7 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 
 ## Next stages
 
-1. Build a moderator-only review queue and approval/rejection controls. Approved publishing should be performed by a trusted moderator, never a creator-side status toggle.
+1. Assign the first moderator account securely, then test the review queue with separate creator and moderator accounts.
 3. Add profile editing and creator subscription flows.
 4. Add secure storage uploads and reporting tools.
 5. Add tests, accessibility checks and deployment.
