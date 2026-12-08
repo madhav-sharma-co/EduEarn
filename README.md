@@ -33,15 +33,15 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 
 ## Current limitations
 
-- Resource publishing and moderation are not implemented. Creator submissions are saved as private drafts only.
+- Moderation submission and moderator-only approve/reject controls are implemented. The first moderator must still be provisioned manually by the project owner in Supabase after the account signs up.
 - File uploads/storage, profile editing, creator subscriptions, creator analytics, notifications, moderation/reporting, monetization, ads/affiliate integrations and payouts are not implemented.
-- The Discover page is empty until creators publish approved resources through a future moderation workflow.
+- The Discover page remains empty until resources are submitted and approved by a moderator.
 - Email confirmation behavior depends on Supabase Auth settings.
 
 ## Next stages
 
-1. Assign the first moderator account securely, then test the review queue with separate creator and moderator accounts.
-3. Add profile editing and creator subscription flows.
+1. Provision the first moderator membership, then test the review queue with separate creator and moderator accounts.
+2. Add profile editing and creator subscription flows.
 4. Add secure storage uploads and reporting tools.
 5. Add tests, accessibility checks and deployment.
 6. Consider monetization only after legal, safety, tax and payment-provider review.
