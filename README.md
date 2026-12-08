@@ -12,37 +12,37 @@ npm run dev
 ## Current foundation
 
 - Responsive Home, Discover, Create, Profile and About views
-- Search and category filters
-- Supabase client configuration
-- Email/password signup and sign-in UI
-- Persistent Supabase auth session
-- Database-backed resource draft creation for signed-in users
-- Supabase database schema with profiles, categories, resources, saved resources, likes and creator subscriptions
-- Row Level Security policies for user-owned records
+- Supabase email/password authentication and persistent sessions
+- Database-backed resource draft creation (drafts stay private)
+- Discover and Home load only published resources from Supabase
+- Resource cards show creator, category, type, link and community like count
+- Signed-in users can save/unsave resources and like/unlike published resources
+- Profile shows the signed-in user's saved resources
+- Row Level Security protects user-owned saves, likes and drafts
 
 ## Configuration
 
-The production build uses the public Supabase URL and publishable key from `.env.production`. These values are intended for browser use; the database's Row Level Security policies protect data access.
+The production build reads the public Supabase URL and publishable key from `.env.production`. These values are intended for browser use and are protected by database Row Level Security.
 
-For local development, copy `.env.example` to `.env.local` and use the same public project values.
+For local development, copy `.env.example` to `.env.local` and configure the same public project values.
 
 **Never put a Supabase secret/service-role key in frontend code, GitHub, or any `VITE_*` variable.**
 
 ## Current limitations
 
-- Resource publishing currently saves a draft; it does not upload files or make a resource public.
-- The current Discover feed still uses sample content.
-- Saved-resource and like UI interactions are not yet connected to their database tables.
-- Profile editing, creator subscription UI, moderation, creator analytics, storage uploads, monetization, ads/affiliate integrations and payouts are not implemented.
-- Email confirmation behavior depends on the Supabase Auth project settings.
+- Resource publishing and moderation are not implemented. Creator submissions are saved as private drafts only.
+- File uploads/storage, profile editing, creator subscriptions, creator analytics, notifications, moderation/reporting, monetization, ads/affiliate integrations and payouts are not implemented.
+- The Discover page is empty until creators publish approved resources through a future moderation workflow.
+- Email confirmation behavior depends on Supabase Auth settings.
 
 ## Next stages
 
-1. Connect live resource discovery, saves and likes.
-2. Add profile editing and creator subscription flows.
-3. Add secure storage uploads and moderation/reporting.
-4. Add tests, accessibility checks and deployment.
-5. Consider monetization only after legal, safety, tax and payment-provider review.
+1. Build a creator dashboard to review and edit private drafts.
+2. Add safe publishing/moderation controls and category selection.
+3. Add profile editing and creator subscription flows.
+4. Add secure storage uploads and reporting tools.
+5. Add tests, accessibility checks and deployment.
+6. Consider monetization only after legal, safety, tax and payment-provider review.
 
 ## License
 
