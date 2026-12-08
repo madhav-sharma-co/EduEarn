@@ -33,7 +33,8 @@ function mapResource(row, likeCount = 0) {
     level: "Community",
     likes: likeCount,
     color: colorByType[row.resource_type] || "cyan",
-    sourceUrl: row.source_url
+    sourceUrl: row.source_url,
+    thumbnail_url: row.thumbnail_url
   };
 }
 
