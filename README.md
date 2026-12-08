@@ -14,6 +14,9 @@ npm run dev
 - Responsive Home, Discover, Create, Profile and About views
 - Supabase email/password authentication and persistent sessions
 - Database-backed creator dashboard to list, create, edit and delete private drafts
+- Private creator file uploads for PDF, PNG and JPEG resources (10 MB maximum)
+- Private Storage bucket access controlled by ownership, moderation state and publication status
+- Published file resources use short-lived signed download links; creator and moderator access is restricted by Storage policies
 - Category selection on resource drafts; edits and deletes are scoped to the signed-in owner
 - Submit private drafts for moderation review; creator permissions cannot directly publish or delete reviewed resources
 - Moderator-only review queue with approve/publish and reject actions, enforced by separate moderator membership and database policies
@@ -38,7 +41,8 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 ## Current limitations
 
 - Moderation submission and moderator-only approve/reject controls are implemented. The first moderator must still be provisioned manually by the project owner in Supabase after the account signs up.
-- File uploads/storage, notifications, user reporting, monetization, ads/affiliate integrations and payouts are not implemented.
+- The private Storage bucket still needs to be created in the Supabase Dashboard as `eduearn-private` (private, 10 MB limit, MIME types `application/pdf`, `image/png`, `image/jpeg`) before uploads can work.
+- Malware scanning/content inspection, notifications, user reporting, monetization, ads/affiliate integrations and payouts are not implemented.
 - The Discover page remains empty until resources are submitted and approved by a moderator.
 - Email confirmation behavior depends on Supabase Auth settings.
 
@@ -46,9 +50,10 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 
 1. Follow [the first moderator setup guide](docs/first-moderator-setup.md), then test the review queue with separate creator and moderator accounts.
 2. Add profile editing and creator subscription flows.
-4. Add secure storage uploads and reporting tools.
-5. Add tests, accessibility checks and deployment.
-6. Consider monetization only after legal, safety, tax and payment-provider review.
+4. Complete the private Storage bucket setup and test uploads with creator and moderator accounts.
+5. Add malware scanning, reporting tools and broader tests.
+6. Add accessibility checks and deployment.
+7. Consider monetization only after legal, safety, tax and payment-provider review.
 
 ## License
 
