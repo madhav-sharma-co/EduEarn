@@ -67,6 +67,9 @@ function App() {
   const [isModerator, setIsModerator] = useState(false);
   const [reviewQueue, setReviewQueue] = useState([]);
   const [moderationBusyId, setModerationBusyId] = useState(null);
+  const [profile, setProfile] = useState({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner" });
+  const [profileStats, setProfileStats] = useState({ published: 0, likes: 0, subscribers: 0 });
+  const [profileBusy, setProfileBusy] = useState(false);
   const [form, setForm] = useState({ title: "", type: "Notes", description: "", link: "", categoryId: "" });
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -123,6 +126,68 @@ function App() {
     else setReviewQueue(data || []);
   }
 
+  async function loadProfileData(userId) {
+    if (!supabase || !userId) {
+      setProfile({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner" });
+      setProfileStats({ published: 0, likes: 0, subscribers: 0 });
+      return;
+    }
+    const [profileResult, publishedResult, likesResult, subscribersResult] = await Promise.all([
+      supabase.from("profiles").select("username,display_name,bio,avatar_url,account_type").eq("id", userId).maybeSingle(),
+      supabase.from("resources").select("id", { count: "exact", head: true }).eq("creator_id", userId).eq("status", "published"),
+      supabase.from("resource_likes").select("resource_id,resources!inner(creator_id)", { count: "exact", head: true }).eq("resources.creator_id", userId),
+      supabase.from("creator_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("creator_id", userId)
+    ]);
+    if (profileResult.data) setProfile({
+      username: profileResult.data.username || "",
+      display_name: profileResult.data.display_name || "",
+      bio: profileResult.data.bio || "",
+      avatar_url: profileResult.data.avatar_url || "",
+      account_type: profileResult.data.account_type || "learner"
+    });
+    else if (profileResult.error) setNotice("We couldn't load your profile details.");
+    setProfileStats({
+      published: publishedResult.count || 0,
+      likes: likesResult.count || 0,
+      subscribers: subscribersResult.count || 0
+    });
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    if (!supabase || !session?.user) { setAuthOpen(true); return; }
+    const username = profile.username.trim().replace(/^@/, "").toLowerCase();
+    const displayName = profile.display_name.trim();
+    const avatar = profile.avatar_url.trim() ? safeExternalUrl(profile.avatar_url.trim()) : null;
+    if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
+      setNotice("Username must be 3–24 characters using letters, numbers or underscores.");
+      return;
+    }
+    if (!displayName || displayName.length > 60 || profile.bio.length > 280) {
+      setNotice("Add a display name (up to 60 characters) and keep your bio within 280 characters.");
+      return;
+    }
+    if (profile.avatar_url.trim() && !avatar) {
+      setNotice("Profile image link must be a valid http or https URL.");
+      return;
+    }
+    setProfileBusy(true);
+    const { error } = await supabase.from("profiles").update({
+      username: username || null,
+      display_name: displayName,
+      bio: profile.bio.trim(),
+      avatar_url: avatar,
+      account_type: profile.account_type
+    }).eq("id", session.user.id);
+    setProfileBusy(false);
+    if (error) {
+      setNotice(error.code === "23505" ? "That username is already taken. Please choose another." : "We couldn't save your profile. Please check your details and try again.");
+      return;
+    }
+    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "" }));
+    setNotice("Your profile has been updated.");
+  }
+
   async function loadPersonalActivity(userId) {
     if (!supabase || !userId) {
       setSaved([]);
@@ -146,6 +211,7 @@ function App() {
       loadPersonalActivity(data.session?.user?.id);
       loadCreatorDrafts(data.session?.user?.id);
       loadModerationQueue(data.session?.user?.id);
+      loadProfileData(data.session?.user?.id);
     });
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -153,6 +219,7 @@ function App() {
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
       loadModerationQueue(nextSession?.user?.id);
+      loadProfileData(nextSession?.user?.id);
     });
     return () => {
       active = false;
@@ -275,6 +342,7 @@ function App() {
       setDrafts([]);
       setIsModerator(false);
       setReviewQueue([]);
+      loadProfileData(null);
       go("Home");
       setNotice("You have signed out.");
     }
@@ -298,7 +366,18 @@ function App() {
         {page === "Create" && <><PageHeading eyebrow="YOUR CREATOR SPACE" title="Your ideas deserve" italic="an audience." description="Share what you know. Start with a resource link and build your creator presence over time."/><div className="create-grid"><div className="create-panel"><div className="panel-icon"><UploadCloud/></div><h3>Create a resource</h3><p>Share notes, a course, a video or a useful learning link with the community.</p><button className="primary-btn" onClick={() => { if (!session?.user) { setAuthOpen(true); return; } setEditingDraftId(null); setForm({ title: "", type: "Notes", description: "", link: "", categoryId: "" }); setShowPublish(true); }}>Create a draft <ArrowRight size={16}/></button></div><div className="create-panel muted-panel"><div className="panel-icon"><GraduationCap/></div><h3>Grow as a creator</h3><p>Build a thoughtful library, connect with learners and track your progress.</p><span className="creator-status">Creator tools · Early access</span></div></div>
 {isModerator && <section className="drafts-panel moderation-panel"><div className="section-heading"><div><h2>Moderation queue</h2><p>{reviewQueue.length} submissions awaiting your review</p></div><button className="text-btn" onClick={() => loadModerationQueue(session?.user?.id)}>Refresh queue <ArrowRight size={15}/></button></div>{reviewQueue.length ? <div className="draft-list">{reviewQueue.map(item => <article className="draft-row" key={item.id}><div className="draft-file"><ShieldCheck size={20}/></div><div className="draft-details"><strong>{item.title}</strong><span>{item.resource_type} · {item.category?.name || "Uncategorized"} · By {item.creator?.display_name || "EduEarn creator"}</span><p>{item.description}</p><a className="review-link" href={safeExternalUrl(item.source_url) || "#"} target={safeExternalUrl(item.source_url) ? "_blank" : undefined} rel="noreferrer">Open submitted resource</a></div><div className="draft-actions"><button className="primary-btn" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "published")}>Approve & publish</button><button className="draft-delete" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "rejected")} aria-label={"Reject " + item.title}>Reject</button></div></article>)}</div> : <div className="empty-state"><ShieldCheck size={24}/><strong>Queue is clear.</strong><span>New creator submissions will appear here.</span></div>}</section>}
 <section className="drafts-panel"><div className="section-heading"><div><h2>Your private drafts</h2><p>{drafts.filter(d => d.status === "draft").length} drafts · {drafts.filter(d => d.status === "pending_review").length} awaiting review</p></div><button className="text-btn" onClick={() => session?.user ? loadCreatorDrafts(session.user.id) : setAuthOpen(true)}>Refresh <ArrowRight size={15}/></button></div>{!session?.user ? <div className="empty-state"><UserRound size={24}/><strong>Sign in to manage your drafts.</strong><span>Your creator workspace will appear here.</span></div> : draftsLoading ? <p className="loading-note">Loading your drafts…</p> : drafts.length ? <div className="draft-list">{drafts.map(draft => <article className="draft-row" key={draft.id}><div className="draft-file"><FileText size={20}/></div><div className="draft-details"><strong>{draft.title}</strong><span>{draft.resource_type} · {creatorCategories.find(c => c.id === draft.category_id)?.name || "Uncategorized"} · {draft.status === "pending_review" ? "Awaiting review" : "Private draft"}</span><p>{draft.description}</p></div><div className="draft-actions">{draft.status === "draft" ? <><button className="outline-btn" onClick={() => openDraftEditor(draft)}><Pencil size={14}/> Edit</button><button className="primary-btn" disabled={deleteBusyId === draft.id} onClick={() => submitDraftForReview(draft.id)}>Submit for review</button><button className="draft-delete" disabled={deleteBusyId === draft.id} onClick={() => deleteDraft(draft.id)} aria-label={"Delete " + draft.title}><Trash2 size={16}/></button></> : <span className="review-pill">In review</span>}</div></article>)}</div> : <div className="empty-state"><FileText size={24}/><strong>No drafts yet.</strong><span>Create your first resource draft above. It will stay private until a reviewed publishing workflow is ready.</span></div>}</section><div className="creator-note"><Sparkles size={18}/><div><strong>Start simple, grow steadily.</strong><p>Drafts stay private. Submit one for review when it is ready; only a trusted moderator can approve and publish it.</p></div></div></>}
-        {page === "Profile" && <><PageHeading eyebrow="YOUR SPACE" title="A little library" italic="of your own." description="Resources you have saved for later."/><ResourceSection items={filtered} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} title="Saved resources" subtitle={saved.length + " saved"} empty={session?.user ? "Nothing saved yet. Explore the library and bookmark something useful." : "Sign in to see and manage your saved resources."}/></>}
+        {page === "Profile" && <><PageHeading eyebrow="YOUR SPACE" title="A little library" italic="of your own." description="Manage your public creator profile and see how your learning resources are reaching people."/>
+        {!session?.user ? <div className="empty-state"><UserRound size={24}/><strong>Sign in to manage your profile.</strong><button className="primary-btn" onClick={() => setAuthOpen(true)}>Sign in <ArrowRight size={15}/></button></div> : <>
+        <div className="profile-stats"><div><strong>{profileStats.published}</strong><span>Published resources</span></div><div><strong>{profileStats.likes}</strong><span>Likes received</span></div><div><strong>{profileStats.subscribers}</strong><span>Subscribers</span></div></div>
+        <form className="profile-editor" onSubmit={saveProfile}><div className="profile-editor-head"><div><h2>Your public profile</h2><p>These details are visible to visitors on EduEarn.</p></div>{profile.avatar_url && <img src={safeExternalUrl(profile.avatar_url) || undefined} alt="Profile avatar preview" className="profile-avatar-preview"/>}</div>
+        <label>Display name<input required maxLength="60" value={profile.display_name} onChange={e => setProfile({...profile,display_name:e.target.value})} placeholder="Your display name"/></label>
+        <label>Username<input maxLength="25" value={profile.username} onChange={e => setProfile({...profile,username:e.target.value.replace(/^@/,"")})} placeholder="your_username"/></label>
+        <label>Bio<textarea rows="3" maxLength="280" value={profile.bio} onChange={e => setProfile({...profile,bio:e.target.value})} placeholder="What do you enjoy learning or teaching?"/></label>
+        <label>Profile image URL<input type="url" value={profile.avatar_url} onChange={e => setProfile({...profile,avatar_url:e.target.value})} placeholder="https://..."/></label>
+        <label>Account type<select value={profile.account_type} onChange={e => setProfile({...profile,account_type:e.target.value})}><option value="learner">Learner</option><option value="creator">Creator</option><option value="both">Learner + Creator</option></select></label>
+        <div className="profile-form-foot"><span>{profile.bio.length}/280 characters</span><button className="primary-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save profile"} <ArrowRight size={15}/></button></div></form>
+        </>}
+        <ResourceSection items={filtered} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} title="Saved resources" subtitle={saved.length + " saved"} empty={session?.user ? "Nothing saved yet. Explore the library and bookmark something useful." : "Sign in to see and manage your saved resources."}/></>}
         {page === "About" && <><PageHeading eyebrow="WHY WE'RE HERE" title="Knowledge moves" italic="everyone forward." description="EduEarn is an Axion Co. project built around a simple idea: learning and creating should belong together."/><div className="about-grid"><div><span className="about-number">01</span><h3>Learn openly</h3><p>Discover useful educational resources and follow your curiosity.</p></div><div><span className="about-number">02</span><h3>Create generously</h3><p>Share original work and help someone else understand something new.</p></div><div><span className="about-number">03</span><h3>Grow together</h3><p>Build a community where contribution, trust and quality matter.</p></div></div><div className="about-footer"><strong>EduEarn</strong><span>Presented by Axion Co.</span><span>Learning is the beginning.</span></div></>}
       </div>
       <footer className="page-footer"><span>© 2026 Axion Co. · EduEarn</span><span>Learn <i>·</i> Create <i>·</i> Grow</span></footer>
