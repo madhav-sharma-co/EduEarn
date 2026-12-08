@@ -17,6 +17,8 @@ npm run dev
 - Category selection on resource drafts; edits and deletes are scoped to the signed-in owner
 - Submit private drafts for moderation review; creator permissions cannot directly publish or delete reviewed resources
 - Moderator-only review queue with approve/publish and reject actions, enforced by separate moderator membership and database policies
+- Editable public creator profiles with unique usernames, bios, avatar links and learner/creator account types
+- Creator analytics for published resources, received likes and subscribers
 - Discover and Home load only published resources from Supabase
 - Resource cards show creator, category, type, link and community like count
 - Signed-in users can save/unsave resources and like/unlike published resources
@@ -34,7 +36,7 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 ## Current limitations
 
 - Moderation submission and moderator-only approve/reject controls are implemented. The first moderator must still be provisioned manually by the project owner in Supabase after the account signs up.
-- File uploads/storage, profile editing, creator subscriptions, creator analytics, notifications, moderation/reporting, monetization, ads/affiliate integrations and payouts are not implemented.
+- File uploads/storage, public creator profile detail pages, creator subscription actions, notifications, user reporting, monetization, ads/affiliate integrations and payouts are not implemented.
 - The Discover page remains empty until resources are submitted and approved by a moderator.
 - Email confirmation behavior depends on Supabase Auth settings.
 
