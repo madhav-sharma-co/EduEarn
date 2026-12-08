@@ -10,6 +10,7 @@ export default function AuthModal({ onClose, onSignedIn }) {
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
@@ -24,13 +25,14 @@ export default function AuthModal({ onClose, onSignedIn }) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: displayName.trim(), username: username.trim() || null } }
+          options: { emailRedirectTo: window.location.origin, data: { display_name: displayName.trim(), username: username.trim() || null } }
         });
         if (error) throw error;
         if (data.session) {
           onSignedIn?.(data.session);
           onClose();
         } else {
+          setConfirmationPending(true);
           setMessage("Account request received. Check your email for the confirmation link, then sign in.");
         }
       } else {
@@ -41,6 +43,25 @@ export default function AuthModal({ onClose, onSignedIn }) {
       }
     } catch (error) {
       setMessage(error.message || "Could not complete authentication. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!isSupabaseConfigured || !email.trim()) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin }
+      });
+      if (error) throw error;
+      setMessage("A new confirmation email has been sent. Open the newest email and use its confirmation link.");
+    } catch (error) {
+      setMessage(error.message || "Could not resend the confirmation email.");
     } finally {
       setBusy(false);
     }
@@ -57,6 +78,7 @@ export default function AuthModal({ onClose, onSignedIn }) {
       <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
       <label>Password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/></div></label>
       {message && <p className="auth-message" role="status">{message}</p>}
+      {confirmationPending && mode === "signup" && <button className="secondary-btn full-btn" type="button" onClick={resendConfirmation} disabled={busy}>Resend confirmation email</button>}
       <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"} <ArrowRight size={16}/></button>
       <p className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to EduEarn?"} <button type="button" onClick={() => {setMode(mode === "signup" ? "login" : "signup");setMessage("");}}>{mode === "signup" ? "Sign in" : "Create account"}</button></p>
       <p className="modal-disclaimer">Use an email address you control. Never share your password with anyone.</p>
