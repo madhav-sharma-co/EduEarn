@@ -1,6 +1,6 @@
 # EduEarn
 
-**Axion Co. presents EduEarn** — a learning and creator community built with React and Vite.
+**Axion Co. presents EduEarn** — a learning and creator community built with React, Vite and Supabase.
 
 ## Run locally
 
@@ -13,26 +13,36 @@ npm run dev
 
 - Responsive Home, Discover, Create, Profile and About views
 - Search and category filters
-- Sample learning resources
-- Local save/like interactions
-- Resource draft form (UI only; does not publish or upload)
-- React + Vite, with Lucide icons
+- Supabase client configuration
+- Email/password signup and sign-in UI
+- Persistent Supabase auth session
+- Database-backed resource draft creation for signed-in users
+- Supabase database schema with profiles, categories, resources, saved resources, likes and creator subscriptions
+- Row Level Security policies for user-owned records
 
-## Important implementation status
+## Configuration
 
-This is the first frontend foundation. Authentication, persistent database, real uploads/storage, moderation, creator analytics, monetization, ads/affiliate integrations and creator payouts are **not connected yet**. Do not treat the draft form or sample content as a live publishing system.
+The production build uses the public Supabase URL and publishable key from `.env.production`. These values are intended for browser use; the database's Row Level Security policies protect data access.
 
-## Planned next stages
+For local development, copy `.env.example` to `.env.local` and use the same public project values.
 
-1. Connect authentication and user profiles.
-2. Design database schema, resource publishing and moderation.
-3. Add storage and creator dashboards.
-4. Implement transparent monetization only after legal, safety, tax and payment-provider review.
-5. Add tests, accessibility checks and deployment.
+**Never put a Supabase secret/service-role key in frontend code, GitHub, or any `VITE_*` variable.**
 
-## Environment
+## Current limitations
 
-Keep secrets in local environment files and never commit credentials. A future Supabase integration can use a public project URL and anon key in frontend environment variables; privileged service-role keys must remain server-side.
+- Resource publishing currently saves a draft; it does not upload files or make a resource public.
+- The current Discover feed still uses sample content.
+- Saved-resource and like UI interactions are not yet connected to their database tables.
+- Profile editing, creator subscription UI, moderation, creator analytics, storage uploads, monetization, ads/affiliate integrations and payouts are not implemented.
+- Email confirmation behavior depends on the Supabase Auth project settings.
+
+## Next stages
+
+1. Connect live resource discovery, saves and likes.
+2. Add profile editing and creator subscription flows.
+3. Add secure storage uploads and moderation/reporting.
+4. Add tests, accessibility checks and deployment.
+5. Consider monetization only after legal, safety, tax and payment-provider review.
 
 ## License
 
