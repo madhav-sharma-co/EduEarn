@@ -13,7 +13,8 @@ npm run dev
 
 - Responsive Home, Discover, Create, Profile and About views
 - Supabase email/password authentication and persistent sessions
-- Database-backed resource draft creation (drafts stay private)
+- Database-backed creator dashboard to list, create, edit and delete private drafts
+- Category selection on resource drafts; edits and deletes are scoped to the signed-in owner
 - Discover and Home load only published resources from Supabase
 - Resource cards show creator, category, type, link and community like count
 - Signed-in users can save/unsave resources and like/unlike published resources
@@ -37,8 +38,7 @@ For local development, copy `.env.example` to `.env.local` and configure the sam
 
 ## Next stages
 
-1. Build a creator dashboard to review and edit private drafts.
-2. Add safe publishing/moderation controls and category selection.
+1. Add safe publishing/moderation controls and category review.
 3. Add profile editing and creator subscription flows.
 4. Add secure storage uploads and reporting tools.
 5. Add tests, accessibility checks and deployment.
