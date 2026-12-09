@@ -532,3 +532,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 :root[data-theme="dark"] .filter-chip.selected{background:#304b7b;border-color:#304b7b;color:#fff}
 :root[data-theme="dark"] .search-box:focus-within{background:#1c2635;border-color:#3a475b}
 :root[data-theme="dark"] .auth-top-btn{background:#1c2635;border-color:#3a475b;color:#e8edf6}
+
+
+/* EduEarn brand navigation — navy sidebar across desktop and mobile */
+.sidebar{
+  background:linear-gradient(180deg,#172d58 0%,#102448 100%);
+  color:#fff;border-right:1px solid #263d68;
+  box-shadow:5px 0 26px rgba(13,31,62,.12);
+}
+.sidebar .brand strong{color:#fff}
+.sidebar .brand span{color:#c1cce0}
+.sidebar .brand-mark{background:#fff;color:#172d58}
+.sidebar .workspace-label{color:#aebed8}
+.sidebar .nav-item{color:#d5deed;background:transparent}
+.sidebar .nav-item:hover{background:rgba(255,255,255,.10);color:#fff}
+.sidebar .nav-item.active{background:rgba(255,255,255,.16);color:#fff;font-weight:700}
+.sidebar .nav-item.active:before{background:#fff}
+.sidebar .nav-item.active svg,.sidebar .nav-plus{color:#fff}
+.sidebar .creator-card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
+.sidebar .creator-spark{background:rgba(255,255,255,.15);color:#fff}
+.sidebar .creator-card strong{color:#fff}
+.sidebar .creator-card p{color:#d0d9e8}
+.sidebar .creator-card button{color:#fff}
+.sidebar .sidebar-foot{color:#bdcbe0}
+.sidebar .mobile-close{color:#fff;background:rgba(255,255,255,.10)}
+@media(max-width:1050px){
+  .sidebar{box-shadow:18px 0 50px rgba(9,24,49,.30)}
+}
+:root[data-theme="dark"] .sidebar{
+  background:linear-gradient(180deg,#101e38 0%,#0b172c 100%);
+  border-color:#263752;
+}
+:root[data-theme="dark"] .sidebar .nav-item{color:#d5deed}
+:root[data-theme="dark"] .sidebar .nav-item:hover,
+:root[data-theme="dark"] .sidebar .nav-item.active{background:rgba(255,255,255,.13);color:#fff}
