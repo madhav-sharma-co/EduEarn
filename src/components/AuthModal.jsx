@@ -78,7 +78,7 @@ export default function AuthModal({ onClose, onSignedIn }) {
       <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
       <label>Password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/></div></label>
       {message && <p className="auth-message" role="status">{message}</p>}
-      {confirmationPending && mode === "signup" && <button className="secondary-btn full-btn" type="button" onClick={resendConfirmation} disabled={busy}>Resend confirmation email</button>}
+      {(confirmationPending || mode === "login") && <button className="secondary-btn full-btn" type="button" onClick={resendConfirmation} disabled={busy || !email.trim()}>Resend confirmation email</button>}
       <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"} <ArrowRight size={16}/></button>
       <p className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to EduEarn?"} <button type="button" onClick={() => {setMode(mode === "signup" ? "login" : "signup");setMessage("");}}>{mode === "signup" ? "Sign in" : "Create account"}</button></p>
       <p className="modal-disclaimer">Use an email address you control. Never share your password with anyone.</p>
