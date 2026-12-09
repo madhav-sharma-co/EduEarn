@@ -5,6 +5,7 @@ import {
   ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2
 } from "lucide-react";
 import AuthModal from "./components/AuthModal.jsx";
+import brandBanner from "../public/eduearn-banner.svg";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 
 const sampleResources = [
@@ -21,6 +22,13 @@ const nav = [
   { id: "Create", icon: Plus }, { id: "Profile", icon: UserRound }, { id: "About", icon: Layers3 }
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
+
+function getUploadMime(file) {
+  const known = { "application/pdf": "application/pdf", "image/png": "image/png", "image/jpeg": "image/jpeg" };
+  if (known[file?.type]) return known[file.type];
+  const ext = file?.name?.split(".").pop()?.toLowerCase();
+  return ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ["jpg", "jpeg"].includes(ext) ? "image/jpeg" : "";
+}
 
 function safeExternalUrl(value) {
   try {
@@ -357,8 +365,9 @@ function App() {
     if (form.link.trim() && !safeLink) { setNotice("Please enter a valid http or https link."); return; }
     if (selectedFile && safeLink) { setNotice("Choose either a file upload or an external link, not both."); return; }
     if (!selectedFile && !safeLink && !form.storagePath) { setNotice("Add a PDF/image file or an external resource link."); return; }
-    if (selectedFile && (!["application/pdf", "image/png", "image/jpeg"].includes(selectedFile.type) || selectedFile.size > 10 * 1024 * 1024)) {
-      setNotice("Upload a PDF, PNG or JPEG file no larger than 10 MB."); return;
+    const uploadMime = selectedFile ? getUploadMime(selectedFile) : "";
+    if (selectedFile && (!uploadMime || selectedFile.size > 10 * 1024 * 1024)) {
+      setNotice("This file can't be uploaded. Choose a PDF, PNG or JPEG file no larger than 10 MB."); return;
     }
     setFormBusy(true);
     const previousPath = form.storagePath || "";
@@ -381,10 +390,10 @@ function App() {
       resourceId = result.data?.id;
     }
     if (!error && selectedFile && resourceId) {
-      const extension = selectedFile.type === "application/pdf" ? "pdf" : selectedFile.type === "image/png" ? "png" : "jpg";
+      const extension = uploadMime === "application/pdf" ? "pdf" : uploadMime === "image/png" ? "png" : "jpg";
       const path = session.user.id + "/" + resourceId + "/" + crypto.randomUUID() + "." + extension;
       const upload = await supabase.storage.from("eduearn-private").upload(path, selectedFile, {
-        contentType: selectedFile.type, upsert: false
+        contentType: uploadMime, upsert: false
       });
       if (upload.error) {
         error = upload.error;
@@ -404,7 +413,7 @@ function App() {
     }
     setFormBusy(false);
     if (error) {
-      setNotice("We couldn't save that resource. Check the file type, size and connection, then try again.");
+      setNotice("EduEarn couldn't save this resource: " + (error?.message || "Unknown storage or database error") + ". Check that you're signed in and the file is PDF, PNG or JPEG under 10 MB.");
       return;
     }
     setNotice(editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
@@ -486,7 +495,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu icon-btn" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><div className="search-box"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search anything..." aria-label="Search resources"/><kbd>⌘ K</kbd></div>{session?.user ? <><button className="avatar" onClick={() => go("Profile")} aria-label="Open profile">{(session.user.user_metadata?.display_name || session.user.email || "U").slice(0,1).toUpperCase()}</button><button className="auth-top-btn" onClick={signOut}>Sign out</button></> : <button className="auth-top-btn" onClick={() => setAuthOpen(true)}>Sign in</button>}</div></header>
       <div className="page-content">
-        {page === "Home" && <><section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> THE LEARNING COMMUNITY</div><h1>Learn something.<br/><em>Make something.</em></h1><p>A place to discover knowledge, share what you create, and grow together.</p><div className="hero-actions"><button className="primary-btn" onClick={() => go("Discover")}>Explore learning <ArrowRight size={16}/></button><button className="text-btn" onClick={() => go("Create")}>Become a creator</button></div></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-tile tile-book"><BookOpen size={27}/><span>LEARN</span></div><div className="hero-tile tile-play"><PlayCircle size={30}/></div><div className="hero-tile tile-spark"><Sparkles size={25}/></div><div className="hero-center"><GraduationCap size={48}/></div><div className="floating-note">Ideas grow here <span>✳</span></div></div><div className="hero-index">01 <span>—</span> 05</div></section><section className="stats-row"><div><strong>Open learning</strong><span>Knowledge for everyone</span></div><div><strong>Creator-first</strong><span>Make your work matter</span></div><div><strong>One community</strong><span>Learn and grow together</span></div></section><ResourceSection items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onDiscover={() => go("Discover")} title="Picked for curious minds" subtitle={isSupabaseConfigured ? "Recently published by the community." : "A few places to start your next learning journey."}/></>}
+        {page === "Home" && <><section className="brand-banner-wrap"><img className="brand-banner" src={brandBanner} alt="Axion Co. presents EduEarn — Free Study Notes, Share Knowledge, Earn Together"/><div className="brand-banner-actions"><div><span className="eyebrow">THE LEARNING COMMUNITY</span><p>Learn freely. Share what you know. Grow together.</p></div><div className="hero-actions"><button className="primary-btn" onClick={() => go("Discover")}>Explore learning <ArrowRight size={16}/></button><button className="text-btn" onClick={() => go("Create")}>Become a creator</button></div></div></section><section className="stats-row"><div><strong>Open learning</strong><span>Knowledge for everyone</span></div><div><strong>Creator-first</strong><span>Make your work matter</span></div><div><strong>One community</strong><span>Learn and grow together</span></div></section><ResourceSection items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onDiscover={() => go("Discover")} title="Picked for curious minds" subtitle={isSupabaseConfigured ? "Recently published by the community." : "A few places to start your next learning journey."}/></>}
         {page === "Discover" && <><PageHeading eyebrow="THE LIBRARY" title="Find your next" italic="aha moment." description="Explore courses, notes, videos and useful resources shared by the community."/><div className="filter-row">{categories.map(c => <button key={c} onClick={() => setCategory(c)} className={category === c ? "filter-chip selected" : "filter-chip"}>{c}</button>)}</div>{loadingResources && <p className="loading-note">Loading community resources…</p>}<ResourceSection items={filtered} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} title="Explore resources" subtitle={filtered.length + " published resources"} empty={isSupabaseConfigured ? "No published resources yet. Be the first to share something useful." : "No resources match that search. Try another keyword or category."}/></>}
         {page === "Create" && <><PageHeading eyebrow="YOUR CREATOR SPACE" title="Your ideas deserve" italic="an audience." description="Share what you know. Start with a resource link and build your creator presence over time."/><div className="create-grid"><div className="create-panel"><div className="panel-icon"><UploadCloud/></div><h3>Create a resource</h3><p>Share notes, a course, a video or a useful learning link with the community.</p><button className="primary-btn" onClick={() => { if (!session?.user) { setAuthOpen(true); return; } setEditingDraftId(null); setForm({ title: "", type: "Notes", description: "", link: "", categoryId: "", storagePath: "" }); setSelectedFile(null); setShowPublish(true); }}>Create a draft <ArrowRight size={16}/></button></div><div className="create-panel muted-panel"><div className="panel-icon"><GraduationCap/></div><h3>Grow as a creator</h3><p>Build a thoughtful library, connect with learners and track your progress.</p><span className="creator-status">Creator tools · Early access</span></div></div>
 {isModerator && <section className="drafts-panel moderation-panel"><div className="section-heading"><div><h2>Moderation queue</h2><p>{reviewQueue.length} submissions awaiting your review</p></div><button className="text-btn" onClick={() => loadModerationQueue(session?.user?.id)}>Refresh queue <ArrowRight size={15}/></button></div>{reviewQueue.length ? <div className="draft-list">{reviewQueue.map(item => <article className="draft-row" key={item.id}><div className="draft-file"><ShieldCheck size={20}/></div><div className="draft-details"><strong>{item.title}</strong><span>{item.resource_type} · {item.category?.name || "Uncategorized"} · By {item.creator?.display_name || "EduEarn creator"}</span><p>{item.description}</p><a className="review-link" href={safeExternalUrl(item.source_url) || item.fileUrl || "#"} target={(safeExternalUrl(item.source_url) || item.fileUrl) ? "_blank" : undefined} rel="noreferrer">Open submitted resource</a></div><div className="draft-actions"><button className="primary-btn" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "published")}>Approve & publish</button><button className="draft-delete" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "rejected")} aria-label={"Reject " + item.title}>Reject</button></div></article>)}</div> : <div className="empty-state"><ShieldCheck size={24}/><strong>Queue is clear.</strong><span>New creator submissions will appear here.</span></div>}</section>}
