@@ -27,3 +27,21 @@
 
 /* Private resource upload input */
 .publish-modal input[type="file"]{width:100%;border:1px dashed #cbd4c2;border-radius:7px;padding:12px;background:#f8faf6;color:#65715f;font-size:11px}.publish-modal input[type="file"]::file-selector-button{border:0;border-radius:5px;background:#eaf0e5;color:#405438;padding:8px 10px;margin-right:10px;font-size:10px;font-weight:600;cursor:pointer}
+
+/* EduEarn brand banner inspired by the supplied Axion Co. artwork */
+.brand-banner-wrap{padding-top:34px}
+.brand-banner{display:block;width:100%;height:auto;aspect-ratio:1536/857;object-fit:cover;border-radius:2px;box-shadow:0 22px 45px rgba(33,53,86,.12);background:#edf2fa}
+.brand-banner-actions{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 2px 25px;border-bottom:1px solid #e6eaf1}
+.brand-banner-actions p{margin:7px 0 0;color:#68758a;font-size:13px}
+.brand-banner-actions .hero-actions{margin:0}
+.brand-banner-actions .eyebrow{color:#647da5}
+.brand-banner-actions .primary-btn{background:#14254c;border-radius:5px}
+.brand-banner-actions .primary-btn:hover{background:#263c70}
+.brand-banner-actions .text-btn{color:#263c70}
+.sidebar{background:#14254c}
+.brand-mark{background:#e5ecf8;color:#14254c}
+.nav-item:hover,.nav-item.active{background:#263c70}
+.creator-card .creator-spark{background:#e5ecf8;color:#14254c}
+@media(max-width:760px){.brand-banner-wrap{padding-top:18px}.brand-banner{border-radius:2px;box-shadow:0 12px 28px rgba(33,53,86,.1)}.brand-banner-actions{align-items:flex-start;flex-direction:column;padding:19px 0 22px}.brand-banner-actions .hero-actions{flex-wrap:wrap;gap:12px}.brand-banner-actions p{font-size:12px}}
+.publish-modal input[type="file"]{min-height:48px;cursor:pointer}
+.publish-modal input[type="file"]:focus-visible{outline:2px solid #5875a8;outline-offset:2px}
