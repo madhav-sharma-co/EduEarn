@@ -519,7 +519,7 @@ function App() {
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
     <main className="main-area">
-      <header className="topbar"><button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 1050) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button><div className="topbar-brand" aria-label="EduEarn"><span className="topbar-brand-mark">E</span><span>EduEarn</span></div></header>
+      <header className="topbar"><button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 1050) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button><div className="topbar-brand" aria-label="EduEarn"><span>EduEarn</span></div></header>
       <div className="page-content" aria-label={page + " page"}>
         <div className="empty-workspace-page" aria-hidden="true" />
       </div>
