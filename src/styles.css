@@ -619,3 +619,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   background:#1c2635;
   border-bottom-color:#303b4d;
 }
+
+
+/* Workspace card sizing and Learning Community panel refinements */
+@media(min-width:761px){
+  .page-content{width:min(1320px,calc(100% - clamp(24px,4vw,72px)))}
+}
+@media(min-width:1440px){
+  .page-content{width:min(1480px,calc(100% - 80px))}
+}
+.brand-banner-wrap{
+  border-radius:0;
+}
+:root[data-theme="dark"] .brand-banner-wrap{
+  background:#fff;
+  border-radius:0;
+}
+:root[data-theme="dark"] .brand-banner-actions{
+  background:#fff;
+  border-bottom-color:#e5eaf2;
+  color:#17233f;
+}
+:root[data-theme="dark"] .brand-banner-actions .eyebrow,
+:root[data-theme="dark"] .brand-banner-actions p{
+  color:#17233f;
+}
