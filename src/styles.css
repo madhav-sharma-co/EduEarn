@@ -28,10 +28,10 @@
 /* Private resource upload input */
 .publish-modal input[type="file"]{width:100%;border:1px dashed #cbd4c2;border-radius:7px;padding:12px;background:#f8faf6;color:#65715f;font-size:11px}.publish-modal input[type="file"]::file-selector-button{border:0;border-radius:5px;background:#eaf0e5;color:#405438;padding:8px 10px;margin-right:10px;font-size:10px;font-weight:600;cursor:pointer}
 
-/* EduEarn brand banner inspired by the supplied Axion Co. artwork */
-.brand-banner-wrap{padding-top:34px}
-.brand-banner{display:block;width:100%;height:auto;aspect-ratio:1536/857;object-fit:cover;border-radius:2px;box-shadow:0 22px 45px rgba(33,53,86,.12);background:#edf2fa}
-.brand-banner-actions{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 2px 25px;border-bottom:1px solid #e6eaf1}
+/* Full-bleed Shopify-style EduEarn storefront hero banner */
+.brand-banner-wrap{width:calc(100% + 13.64%);margin-left:-6.82%;padding-top:0;overflow:hidden;background:#edf1f8}
+.brand-banner{display:block;width:100%;height:clamp(280px,34vw,470px);aspect-ratio:auto;object-fit:cover;object-position:center 48%;border:0;border-radius:0;box-shadow:none;background:#edf1f8}
+.brand-banner-actions{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:25px 6.82% 27px;border-bottom:1px solid #e6eaf1}
 .brand-banner-actions p{margin:7px 0 0;color:#68758a;font-size:13px}
 .brand-banner-actions .hero-actions{margin:0}
 .brand-banner-actions .eyebrow{color:#647da5}
@@ -42,10 +42,6 @@
 .brand-mark{background:#e5ecf8;color:#14254c}
 .nav-item:hover,.nav-item.active{background:#263c70}
 .creator-card .creator-spark{background:#e5ecf8;color:#14254c}
-@media(max-width:760px){.brand-banner-wrap{padding-top:18px}.brand-banner{border-radius:2px;box-shadow:0 12px 28px rgba(33,53,86,.1)}.brand-banner-actions{align-items:flex-start;flex-direction:column;padding:19px 0 22px}.brand-banner-actions .hero-actions{flex-wrap:wrap;gap:12px}.brand-banner-actions p{font-size:12px}}
-.publish-modal input[type="file"]{min-height:48px;cursor:pointer}
-.publish-modal input[type="file"]:focus-visible{outline:2px solid #5875a8;outline-offset:2px}
-
-
+@media(max-width:760px){.brand-banner-wrap{width:calc(100% + 11.12%);margin-left:-5.56%;padding-top:0}.brand-banner{height:clamp(220px,52vw,340px);object-position:center 48%}.brand-banner-actions{align-items:flex-start;flex-direction:column;padding:19px 5.56% 22px}.brand-banner-actions .hero-actions{flex-wrap:wrap;gap:12px}.brand-banner-actions p{font-size:12px}}
 /* Resource detail pages */
 .resource-title-button{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer}.resource-title-button h3{color:#253246}.resource-title-button:hover h3{text-decoration:underline;text-underline-offset:3px}.resource-open-button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#60764a;font-size:9px;cursor:pointer;padding:2px 0}.resource-detail-panel{margin:26px 0;background:#fff;border:1px solid #e7eaee;border-radius:12px;padding:24px;box-shadow:0 10px 30px rgba(30,45,65,.04)}.resource-detail-meta{display:flex;gap:8px;flex-wrap:wrap}.resource-detail-meta span{background:#edf2e8;color:#566d40;padding:7px 10px;border-radius:20px;font-size:10px}.resource-detail-panel>p{color:#68758a;font-size:13px;line-height:1.8;max-width:720px;margin:20px 0}.resource-detail-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.detail-unavailable{font-size:11px;color:#9a6b42}@media(max-width:600px){.resource-detail-panel{padding:17px}.resource-detail-actions{align-items:stretch;flex-direction:column}.resource-detail-actions>*{justify-content:center}}
