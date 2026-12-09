@@ -566,3 +566,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 :root[data-theme="dark"] .sidebar .nav-item{color:#d5deed}
 :root[data-theme="dark"] .sidebar .nav-item:hover,
 :root[data-theme="dark"] .sidebar .nav-item.active{background:rgba(255,255,255,.13);color:#fff}
+
+
+/* Dark mode navigation is the inverse of the light-mode brand sidebar */
+:root[data-theme="dark"] .sidebar{
+  background:linear-gradient(180deg,#f4f6fb 0%,#e8edf6 100%);
+  color:#172d58;
+  border-right:1px solid #d5deeb;
+  box-shadow:5px 0 26px rgba(0,0,0,.22);
+}
+:root[data-theme="dark"] .sidebar .brand strong{color:#172d58}
+:root[data-theme="dark"] .sidebar .brand span{color:#657795}
+:root[data-theme="dark"] .sidebar .brand-mark{background:#172d58;color:#fff}
+:root[data-theme="dark"] .sidebar .workspace-label{color:#71819b}
+:root[data-theme="dark"] .sidebar .nav-item{color:#435675;background:transparent}
+:root[data-theme="dark"] .sidebar .nav-item:hover,
+:root[data-theme="dark"] .sidebar .nav-item.active{background:#dce5f2;color:#172d58}
+:root[data-theme="dark"] .sidebar .nav-item.active:before{background:#172d58}
+:root[data-theme="dark"] .sidebar .nav-item.active svg,
+:root[data-theme="dark"] .sidebar .nav-plus{color:#244575}
+:root[data-theme="dark"] .sidebar .creator-card{background:#fff;border:1px solid #d8e1ef}
+:root[data-theme="dark"] .sidebar .creator-spark{background:#e3eaf5;color:#244575}
+:root[data-theme="dark"] .sidebar .creator-card strong{color:#172d58}
+:root[data-theme="dark"] .sidebar .creator-card p{color:#63748f}
+:root[data-theme="dark"] .sidebar .creator-card button{color:#244575}
+:root[data-theme="dark"] .sidebar .sidebar-foot{color:#71819b}
+:root[data-theme="dark"] .sidebar .mobile-close{color:#172d58;background:#dce5f2}
