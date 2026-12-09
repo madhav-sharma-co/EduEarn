@@ -1000,3 +1000,35 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .topbar-brand { font-size: 19px; }
 }
 
+
+/* Quick links on the right side of the signed-in top bar */
+.topbar-page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.topbar-page-actions .topbar-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  color: #294b7e;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.topbar-page-actions .topbar-icon.active {
+  background: #e8f0fc;
+  border-color: #cddcf2;
+  color: #174d9a;
+}
+:root[data-theme="dark"] .topbar-page-actions .topbar-icon { color: #c4d6f2; }
+:root[data-theme="dark"] .topbar-page-actions .topbar-icon.active {
+  background: #2a4264;
+  border-color: #49658d;
+  color: #ffffff;
+}
+@media (max-width: 420px) {
+  .topbar-page-actions { gap: 2px; }
+  .topbar-page-actions .topbar-icon { width: 34px; height: 36px; }
+}
