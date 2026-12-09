@@ -17,7 +17,9 @@ const sampleResources = [
 ];
 
 const nav = [
-  { id: "Home", icon: Home }, { id: "Settings", icon: Settings }
+  { id: "Home", icon: Home }, { id: "Discover", icon: Compass },
+  { id: "Profile", icon: UserRound }, { id: "Create", icon: Plus },
+  { id: "About", icon: Layers3 }
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
 
