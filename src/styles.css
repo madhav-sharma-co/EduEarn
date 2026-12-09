@@ -975,3 +975,42 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   }
 }
 
+/* Compact product identity beside the navigation control */
+.topbar {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.topbar-brand {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #202b3d;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+.topbar-brand-mark {
+  width: 29px;
+  height: 29px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 29px;
+  border-radius: 9px;
+  background: #253d68;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+:root[data-theme="dark"] .topbar-brand { color: #eef3fb; }
+:root[data-theme="dark"] .topbar-brand-mark { background: #496b9f; color: #fff; }
+@media (max-width: 760px) {
+  .topbar { gap: 13px; }
+  .topbar-brand { font-size: 16px; gap: 8px; }
+  .topbar-brand-mark { width: 27px; height: 27px; flex-basis: 27px; border-radius: 8px; }
+}
+
