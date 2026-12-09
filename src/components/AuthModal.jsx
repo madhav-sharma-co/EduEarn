@@ -2,8 +2,8 @@ import { useState } from "react";
 import { X, Mail, Lock, UserRound, ArrowRight } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
-export default function AuthModal({ onClose, onSignedIn }) {
-  const [mode, setMode] = useState("signup");
+export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" }) {
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -20,10 +20,11 @@ export default function AuthModal({ onClose, onSignedIn }) {
     }
     setBusy(true);
     setMessage("");
+    const normalizedEmail = email.trim().toLowerCase();
     try {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: normalizedEmail,
           password,
           options: { emailRedirectTo: window.location.origin, data: { display_name: displayName.trim(), username: username.trim() || null } }
         });
@@ -36,13 +37,14 @@ export default function AuthModal({ onClose, onSignedIn }) {
           setMessage("Account request received. Check your email for the confirmation link, then sign in.");
         }
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
         if (error) throw error;
         onSignedIn?.(data.session);
         onClose();
       }
     } catch (error) {
-      setMessage(error.message || "Could not complete authentication. Please try again.");
+      const raw = (error.message || "").toLowerCase();
+      setMessage(raw.includes("already registered") || raw.includes("already exists") || raw.includes("user already") ? "An account already exists for this email. Please log in instead." : error.message || "Could not complete authentication. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -55,7 +57,7 @@ export default function AuthModal({ onClose, onSignedIn }) {
     try {
       const { error } = await supabase.auth.resend({
         type: "signup",
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         options: { emailRedirectTo: window.location.origin }
       });
       if (error) throw error;
