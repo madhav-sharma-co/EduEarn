@@ -90,6 +90,7 @@ function App() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("signup");
 
   async function loadResources() {
     if (!supabase) return;
@@ -491,6 +492,8 @@ function App() {
 
   const visibleHomeResources = isSupabaseConfigured ? resources.slice(0, 3) : sampleResources.slice(0, 3);
 
+  if (!session?.user) return <LandingPage onAuth={mode => { setAuthOpen(true); setAuthMode(mode); }} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
+
   return <div className="app-shell">
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong><span>BY AXION CO.</span></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
@@ -527,7 +530,20 @@ function App() {
       <footer className="page-footer"><span>© 2026 Axion Co. · EduEarn</span><span>Learn <i>·</i> Create <i>·</i> Grow</span></footer>
     </main>
     {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">NEW CONTRIBUTION</span><h2>{editingDraftId ? "Edit your resource draft" : "Create a resource draft"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }}><X/></button></div><label>Resource title<input required maxLength="120" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Category<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option></select></label><label>Description<textarea required maxLength="1000" rows="3" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What will learners get from this?"/></label><label>External resource link (optional)<input type="url" value={form.link} onChange={e => setForm({...form,link:e.target.value})} placeholder="https://..."/></label><label>Or upload a PDF / PNG / JPEG (max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/></label>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing private file attached. Choose a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected: {selectedFile.name}</p>}<button className="primary-btn full-btn" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : editingDraftId ? "Update private draft" : "Save private draft"} <ArrowRight size={16}/></button><p className="modal-disclaimer">Files remain in private storage until a moderator approves the resource. Only PDF, PNG and JPEG files up to 10 MB are accepted.</p></form></div>}
-    {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+    {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+  </div>;
+}
+
+
+function LandingPage({onAuth,authOpen,onCloseAuth,onSignedIn}) {
+  return <div className="public-landing">
+    <header className="landing-nav"><a className="landing-brand" href="/" aria-label="EduEarn home"><span className="landing-mark">E</span><span><strong>EduEarn</strong><small>BY AXION CO.</small></span></a><div className="landing-nav-actions"><button className="landing-login" onClick={() => onAuth("login")}>Log in</button><button className="landing-signup" onClick={() => onAuth("signup")}>Sign up <ArrowRight size={15}/></button></div></header>
+    <main>
+      <section className="landing-hero"><img src="/eduearn-banner.svg" alt="Axion Co. presents EduEarn — Free Study Notes, Share Knowledge, Earn Together"/><div className="landing-hero-copy"><span className="eyebrow">LEARN · CREATE · GROW</span><h1>One community.<br/><em>Endless possibilities.</em></h1><p>Discover useful study resources, share what you know, and grow together with a community built around learning.</p><div className="landing-hero-actions"><button className="landing-signup large" onClick={() => onAuth("signup")}>Create your free account <ArrowRight size={16}/></button><button className="landing-login large" onClick={() => onAuth("login")}>I already have an account</button></div><span className="landing-trust">One email. One account. Your learning journey starts here.</span></div></section>
+      <section className="landing-features"><div className="landing-section-heading"><span className="eyebrow">WHAT YOU CAN DO</span><h2>Everything starts with <em>learning.</em></h2><p>EduEarn brings learners and creators into one welcoming space.</p></div><div className="landing-feature-grid"><article><span className="landing-feature-icon"><BookOpen/></span><h3>Learn freely</h3><p>Explore study notes, courses, videos and useful resources shared by the community.</p></article><article><span className="landing-feature-icon"><UploadCloud/></span><h3>Share knowledge</h3><p>Publish original learning material and help someone understand something new.</p></article><article><span className="landing-feature-icon"><Sparkles/></span><h3>Grow together</h3><p>Build your creator profile, connect with learners and track your progress.</p></article></div></section>
+      <section className="landing-bottom-cta"><div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2>Ready to learn or share?</h2><p>Create one account and get started with EduEarn.</p></div><button className="landing-signup large" onClick={() => onAuth("signup")}>Get started <ArrowRight size={16}/></button></section>
+    </main><footer className="landing-footer"><span>© 2026 Axion Co. · EduEarn</span><span>Free Study Notes · Share Knowledge · Earn Together</span></footer>
+    {authOpen && <AuthModal initialMode="signup" key="landing-auth" onClose={onCloseAuth} onSignedIn={onSignedIn}/>}
   </div>;
 }
 
