@@ -509,7 +509,7 @@ function App() {
 
   const visibleHomeResources = isSupabaseConfigured ? resources.slice(0, 3) : sampleResources.slice(0, 3);
 
-  const currentPath = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const currentPath = window.location.pathname;
   if (currentPath !== "/") return <NotFoundPage />;
   if (!session?.user) return <LandingPage onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authMode={authMode} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
 
