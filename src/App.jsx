@@ -492,7 +492,7 @@ function App() {
 
   const visibleHomeResources = isSupabaseConfigured ? resources.slice(0, 3) : sampleResources.slice(0, 3);
 
-  if (!session?.user) return <LandingPage onAuth={mode => { setAuthOpen(true); setAuthMode(mode); }} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
+  if (!session?.user) return <LandingPage onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authMode={authMode} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
 
   return <div className="app-shell">
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
@@ -535,7 +535,7 @@ function App() {
 }
 
 
-function LandingPage({onAuth,authOpen,onCloseAuth,onSignedIn}) {
+function LandingPage({onAuth,authMode,authOpen,onCloseAuth,onSignedIn}) {
   return <div className="public-landing">
     <header className="landing-nav"><a className="landing-brand" href="/" aria-label="EduEarn home"><span className="landing-mark">E</span><span><strong>EduEarn</strong><small>BY AXION CO.</small></span></a><div className="landing-nav-actions"><button className="landing-login" onClick={() => onAuth("login")}>Log in</button><button className="landing-signup" onClick={() => onAuth("signup")}>Sign up <ArrowRight size={15}/></button></div></header>
     <main>
@@ -543,7 +543,7 @@ function LandingPage({onAuth,authOpen,onCloseAuth,onSignedIn}) {
       <section className="landing-features"><div className="landing-section-heading"><span className="eyebrow">WHAT YOU CAN DO</span><h2>Everything starts with <em>learning.</em></h2><p>EduEarn brings learners and creators into one welcoming space.</p></div><div className="landing-feature-grid"><article><span className="landing-feature-icon"><BookOpen/></span><h3>Learn freely</h3><p>Explore study notes, courses, videos and useful resources shared by the community.</p></article><article><span className="landing-feature-icon"><UploadCloud/></span><h3>Share knowledge</h3><p>Publish original learning material and help someone understand something new.</p></article><article><span className="landing-feature-icon"><Sparkles/></span><h3>Grow together</h3><p>Build your creator profile, connect with learners and track your progress.</p></article></div></section>
       <section className="landing-bottom-cta"><div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2>Ready to learn or share?</h2><p>Create one account and get started with EduEarn.</p></div><button className="landing-signup large" onClick={() => onAuth("signup")}>Get started <ArrowRight size={16}/></button></section>
     </main><footer className="landing-footer"><span>© 2026 Axion Co. · EduEarn</span><span>Free Study Notes · Share Knowledge · Earn Together</span></footer>
-    {authOpen && <AuthModal initialMode="signup" key="landing-auth" onClose={onCloseAuth} onSignedIn={onSignedIn}/>}
+    {authOpen && <AuthModal initialMode={authMode} key={authMode} onClose={onCloseAuth} onSignedIn={onSignedIn}/>}
   </div>;
 }
 
