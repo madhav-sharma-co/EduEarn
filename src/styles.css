@@ -592,3 +592,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 :root[data-theme="dark"] .sidebar .creator-card button{color:#244575}
 :root[data-theme="dark"] .sidebar .sidebar-foot{color:#71819b}
 :root[data-theme="dark"] .sidebar .mobile-close{color:#172d58;background:#dce5f2}
+
+
+/* Persistent Shopify-style brand banner across every signed-in workspace page */
+.workspace-site-banner{
+  width:100%;
+  height:clamp(76px,10vw,124px);
+  overflow:hidden;
+  background:#eaf0f7;
+  border-bottom:1px solid var(--axion-line,#dfe5ee);
+}
+.workspace-site-banner img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 48%;
+}
+@media(max-width:680px){
+  .workspace-site-banner{height:clamp(64px,18vw,92px)}
+}
+@media(max-width:390px){
+  .workspace-site-banner{height:64px}
+}
+:root[data-theme="dark"] .workspace-site-banner{
+  background:#1c2635;
+  border-bottom-color:#303b4d;
+}
