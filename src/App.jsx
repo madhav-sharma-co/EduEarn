@@ -17,9 +17,7 @@ const sampleResources = [
 ];
 
 const nav = [
-  { id: "Home", icon: Home }, { id: "Discover", icon: Compass },
-  { id: "Create", icon: Plus }, { id: "Profile", icon: UserRound },
-  { id: "About", icon: Layers3 }, { id: "Settings", icon: Settings }
+  { id: "Home", icon: Home }, { id: "Settings", icon: Settings }
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
 
@@ -513,19 +511,16 @@ function App() {
 
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
-      <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong><span>BY AXION CO.</span></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
       <nav>{nav.map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => go(id)}><Icon size={18}/><span>{id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="creator-card"><div className="creator-spark"><Sparkles size={17}/></div><strong>Have something to share?</strong><p>Turn what you know into something others can learn from.</p><button onClick={() => go("Create")}>Start creating <ArrowRight size={14}/></button></div><div className="sidebar-foot"><ShieldCheck size={14}/> Built for curious minds</div></div>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
     <main className="main-area">
       <header className="topbar"><button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 1050) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button></header>
-      <div className="workspace-site-banner" aria-label="EduEarn site banner"><img src="/eduearn-banner.svg" alt="Axion Co. presents EduEarn — Free Study Notes, Share Knowledge, Earn Together"/></div>
       <div className="page-content" aria-label={page + " page"}>
         <div className="empty-workspace-page" aria-hidden="true" />
       </div>
-      <footer className="page-footer"><span>© 2026 Axion Co. · EduEarn</span><nav aria-label="Legal and company links"><button onClick={() => go("About")}>About</button><button onClick={() => go("Privacy Policy")}>Privacy Policy</button><button onClick={() => go("Terms & Conditions")}>T&amp;C’s</button><button onClick={() => go("Contact")}>Contact</button></nav><span>Learn <i>·</i> Create <i>·</i> Grow</span></footer>
     </main>
     {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">NEW CONTRIBUTION</span><h2>{editingDraftId ? "Edit your resource draft" : "Create a resource draft"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }}><X/></button></div><label>Resource title<input required maxLength="120" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Category<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option></select></label><label>Description<textarea required maxLength="1000" rows="3" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What will learners get from this?"/></label><label>External resource link (optional)<input type="url" value={form.link} onChange={e => setForm({...form,link:e.target.value})} placeholder="https://..."/></label><label>Or upload a PDF / PNG / JPEG (max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/></label>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing private file attached. Choose a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected: {selectedFile.name}</p>}<button className="primary-btn full-btn" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : editingDraftId ? "Update private draft" : "Save private draft"} <ArrowRight size={16}/></button><p className="modal-disclaimer">Files remain in private storage until a moderator approves the resource. Only PDF, PNG and JPEG files up to 10 MB are accepted.</p></form></div>}
     {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
