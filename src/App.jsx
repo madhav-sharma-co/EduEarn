@@ -456,7 +456,7 @@ function App() {
     const previousPath = form.storagePath || "";
     const draftPayload = {
       title: form.title.trim(), description: form.description.trim(), resource_type: String(form.type || "notes").toLowerCase(),
-      ...(publishNow ? { status: "pending_review" } : {}),
+      status: publishNow ? "pending_review" : "draft",
       source_url: safeLink || null, storage_path: selectedFile ? null : (safeLink ? null : previousPath),
       category_id: form.categoryId || null
     };
@@ -464,7 +464,7 @@ function App() {
     let error = null;
     if (editingDraftId) {
       const result = await supabase.from("resources").update(draftPayload)
-        .eq("id", editingDraftId).eq("creator_id", session.user.id).eq("status", "draft");
+        .eq("id", editingDraftId).eq("creator_id", session.user.id).in("status", ["draft", "rejected"]);
       error = result.error;
     } else {
       const result = await supabase.from("resources").insert({
