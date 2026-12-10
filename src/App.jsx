@@ -51,6 +51,7 @@ function mapResource(row, likeCount = 0) {
     creatorAvatar: safeExternalUrl(row.creator?.avatar_url) || "",
     creatorBio: row.creator?.bio || "",
     description: row.description,
+    created_at: row.created_at || null,
     level: "Community",
     likes: likeCount,
     color: colorByType[row.resource_type] || "cyan",
