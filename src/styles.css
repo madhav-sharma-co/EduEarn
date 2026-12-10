@@ -1211,3 +1211,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   .landing-login, .landing-signup, .not-found-home { transition: none; }
 }
+
+
+/* Username-first authentication form refinements */
+.auth-field-hint {
+  display: block;
+  margin-top: -2px;
+  color: #8995a8;
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.auth-modal {
+  max-height: min(92vh, 820px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.auth-modal .auth-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.auth-modal .auth-input > svg {
+  flex: 0 0 auto;
+  color: #8795a8;
+}
+.auth-modal .auth-input input {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+}
+.auth-modal label { margin: 11px 0; }
