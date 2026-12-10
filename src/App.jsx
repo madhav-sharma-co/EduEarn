@@ -23,6 +23,12 @@ const nav = [
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
 
+const homeSuggestions = [
+  { kicker: "FOR LEARNERS", title: "Start learning with EduEarn", description: "Discover notes, courses, videos and useful study resources shared by the community.", cta: "Start learning", badge: "LEARN SOMETHING NEW", color: "blue", icon: GraduationCap, page: "Discover" },
+  { kicker: "FOR CREATORS", title: "Create with EduEarn", description: "Turn what you know into helpful resources and share your knowledge with learners.", cta: "Create a resource", badge: "SHARE YOUR KNOWLEDGE", color: "violet", icon: Plus, page: "Create" },
+  { kicker: "GET TO KNOW US", title: "Explore EduEarn", description: "Discover the purpose behind EduEarn, our community, policies and support.", cta: "Explore EduEarn", badge: "WELCOME TO EDU EARN", color: "green", icon: Compass, page: "About" }
+];
+
 function getUploadMime(file) {
   const known = { "application/pdf": "application/pdf", "image/png": "image/png", "image/jpeg": "image/jpeg" };
   if (known[file?.type]) return known[file.type];
@@ -790,19 +796,16 @@ function App() {
             </div> : <div className="profile-posts-empty"><Layers3 size={25}/><h3>No published posts yet</h3><p>When your resources are approved and published, they’ll appear here like your posts on a social profile.</p><button type="button" className="primary-btn" onClick={() => go("Create")}>Create a resource <Plus size={15}/></button></div>}
           </section>
         </section> : page === "Home" ? <section className="home-page">
-          <section className="home-featured-section" aria-label="Get started with EduEarn">
-            <div className="home-featured-heading"><div><span className="eyebrow">WELCOME TO EDU EARN</span><h1>Start here</h1><p>Choose what you’d like to do with EduEarn.</p></div></div>
-            <div className="home-action-cards">
-              <button type="button" className="home-action-card home-action-learning" onClick={() => go("Discover")}>
-                <span className="home-action-icon"><BookOpen size={25}/></span><span className="home-action-kicker">FOR LEARNERS</span><strong>Start learning with EduEarn</strong><span className="home-action-description">Discover notes, courses, videos and useful study resources.</span><span className="home-action-link">Start learning <ArrowRight size={15}/></span>
-              </button>
-              <button type="button" className="home-action-card home-action-create" onClick={() => go("Create")}>
-                <span className="home-action-icon"><Plus size={25}/></span><span className="home-action-kicker">FOR CREATORS</span><strong>Create with EduEarn</strong><span className="home-action-description">Share your knowledge by creating and submitting learning resources.</span><span className="home-action-link">Create a resource <ArrowRight size={15}/></span>
-              </button>
-              <button type="button" className="home-action-card home-action-explore" onClick={() => go("About")}>
-                <span className="home-action-icon"><Compass size={25}/></span><span className="home-action-kicker">GET TO KNOW US</span><strong>Explore EduEarn</strong><span className="home-action-description">Learn about EduEarn, our purpose, policies and support.</span><span className="home-action-link">Explore EduEarn <ArrowRight size={15}/></span>
-              </button>
-            </div>
+          <section className="home-featured-section" aria-label="Suggestions to get started with EduEarn">
+            <div className="home-featured-heading"><div><span className="eyebrow">WELCOME TO EDU EARN</span><h1>Discover EduEarn</h1><p>Choose how you’d like to learn, create or explore.</p></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index - 1 + homeSuggestions.length) % homeSuggestions.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index + 1) % homeSuggestions.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
+            {(() => { const suggestion = homeSuggestions[activeSlide % homeSuggestions.length]; const SuggestionIcon = suggestion.icon; return <button type="button" className="home-featured-card" onClick={() => go(suggestion.page)}>
+              <div className={"home-featured-art " + suggestion.color}>
+                <span className="home-featured-badge"><Sparkles size={13}/> {suggestion.badge}</span>
+                <div className="home-featured-copy"><span>{suggestion.kicker}</span><h2>{suggestion.title}</h2><p>{suggestion.description}</p><span className="home-featured-cta">{suggestion.cta} <ArrowRight size={15}/></span></div>
+                <div className="home-featured-icon"><SuggestionIcon size={56}/></div>
+              </div>
+            </button>; })()}
+            <div className="home-featured-dots" aria-label="Choose a suggestion">{homeSuggestions.map((item,index) => <button key={item.page} type="button" className={index === activeSlide ? "active" : ""} onClick={() => setActiveSlide(index)} aria-label={"Show " + item.title}/>)}</div>
           </section>
           <ResourceSection title="Your home feed" subtitle="Recently published resources and ideas worth exploring." items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
         </section> : <section className="about-page">
