@@ -797,7 +797,7 @@ function App() {
           </section>
         </section> : page === "Home" ? <section className="home-page">
           <section className="home-featured-section" aria-label="Suggestions to get started with EduEarn">
-            <div className="home-featured-heading"><div><h1>Discover EduEarn</h1></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index - 1 + homeSuggestions.length) % homeSuggestions.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index + 1) % homeSuggestions.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
+            <div className="home-featured-heading"><div><h1>Home</h1></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index - 1 + homeSuggestions.length) % homeSuggestions.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index + 1) % homeSuggestions.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
             {(() => { const suggestion = homeSuggestions[activeSlide % homeSuggestions.length]; const SuggestionIcon = suggestion.icon; return <button type="button" className="home-featured-card" onClick={() => go(suggestion.page)}>
               <div className={"home-featured-art " + suggestion.color}>
                 <span className="home-featured-badge"><Sparkles size={13}/> {suggestion.badge}</span>
