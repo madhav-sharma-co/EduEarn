@@ -1701,3 +1701,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .home-action-description{color:#aab7ca}
 @media(max-width:850px){.home-action-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.home-action-cards{grid-template-columns:1fr;gap:12px}.home-action-card{min-height:220px;padding:20px}.home-action-icon{margin-bottom:18px}.landing-byline{margin-top:14px}}
+
+
+/* Learner / Creator account selector and public profile label */
+.profile-account-type{margin:8px 0 4px;padding:16px;border:1px solid var(--border,#e4e9f1);border-radius:14px}
+.profile-account-type h3{margin:0 0 5px}
+.profile-account-type p{margin:0 0 13px;color:var(--text-muted,#718198);font-size:12px;line-height:1.55}
+.account-type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:var(--surface-muted,#f1f4f8)}
+.account-type-toggle button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--text-muted,#718198);font:inherit;font-size:13px;font-weight:750;cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.account-type-toggle button.active{background:var(--surface,#fff);color:var(--text,#182338);box-shadow:0 2px 8px rgba(25,42,68,.1)}
+.profile-account-badge{display:inline-flex;align-items:center;width:max-content;margin-top:7px;padding:5px 10px;border:1px solid #d8e5f8;border-radius:999px;background:#edf4ff;color:#3769a8;font-size:11px;font-weight:800;letter-spacing:.2px}
+:root[data-theme="dark"] .profile-account-type{border-color:#35445a}
+:root[data-theme="dark"] .account-type-toggle{background:#111d2d}
+:root[data-theme="dark"] .account-type-toggle button.active{background:#26364c;color:#f2f6fc}
+:root[data-theme="dark"] .profile-account-badge{border-color:#38577e;background:#1c3451;color:#b9d7ff}
