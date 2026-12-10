@@ -1715,3 +1715,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .account-type-toggle{background:#111d2d}
 :root[data-theme="dark"] .account-type-toggle button.active{background:#26364c;color:#f2f6fc}
 :root[data-theme="dark"] .profile-account-badge{border-color:#38577e;background:#1c3451;color:#b9d7ff}
+
+/* Keep profile names and bios readable in dark mode, including the edit fields. */
+:root[data-theme="dark"] .profile-identity h1,
+:root[data-theme="dark"] .profile-bio {
+  color: #edf3fb !important;
+}
+:root[data-theme="dark"] .profile-edit-modal > label {
+  color: #d5deed !important;
+}
+:root[data-theme="dark"] .profile-edit-modal input,
+:root[data-theme="dark"] .profile-edit-modal textarea {
+  background: #121c2a !important;
+  border-color: #52627a !important;
+  color: #f3f6fc !important;
+  caret-color: #f3f6fc;
+}
+:root[data-theme="dark"] .profile-edit-modal input::placeholder,
+:root[data-theme="dark"] .profile-edit-modal textarea::placeholder {
+  color: #9aa9bd !important;
+}
