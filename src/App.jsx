@@ -76,6 +76,7 @@ function App() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [showPublish, setShowPublish] = useState(false);
   const [notice, setNotice] = useState("");
   const [loadingResources, setLoadingResources] = useState(false);
@@ -556,9 +557,9 @@ function App() {
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
-          <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setNotificationsOpen(true)} aria-label="Notifications" title="Notifications"><Bell size={19}/></button>
           <button type="button" className={page === "Profile" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Profile")} aria-label="Profile" title="Profile"><UserRound size={19}/></button>
-          <button type="button" className={page === "Settings" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Settings")} aria-label="Settings" title="Settings"><Settings size={19}/></button>
+          <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setNotificationsOpen(true)} aria-label="Notifications" title="Notifications"><Bell size={19}/></button>
+          <button type="button" className={settingsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings"><Settings size={19}/></button>
         </nav>
       </header>
       <div className="page-content" aria-label={page + " page"}>
@@ -669,6 +670,12 @@ function App() {
         </form>
       </div>}
     </main>
+    {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+      <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
+        <div className="modal-head"><div><span className="eyebrow">PREFERENCES</span><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
+        <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><label className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><input type="checkbox" checked={darkMode} onChange={event => setDarkMode(event.target.checked)}/></label></div>
+      </section>
+    </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
       <section className="publish-modal auth-modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notifications-title" onClick={event => event.stopPropagation()}>
         <div className="modal-head"><div><span className="eyebrow">YOUR ACTIVITY</span><h2 id="notifications-title">Notifications</h2></div><button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div>
