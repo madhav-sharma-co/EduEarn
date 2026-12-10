@@ -1522,3 +1522,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .notifications-empty-icon { background:#293a55; border-color:#405575; color:#c5d8f5; }
 :root[data-theme="dark"] .notifications-empty h3 { color:#edf3fb; }
 :root[data-theme="dark"] .notifications-empty p { color:#aab7ca; }
+
+
+/* Settings modal shares the authentication and notification dialog system */
+.settings-modal { width:min(100%,520px); }
+.settings-group { padding:8px 2px 4px; }
+.settings-group h3 { margin:8px 0 5px; color:#243754; font-size:15px; }
+.settings-group > p { margin:0 0 17px; color:#8290a4; font-size:12px; line-height:1.6; }
+.settings-theme-option { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:15px 14px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafd; cursor:pointer; }
+.settings-theme-option > span { display:flex; flex-direction:column; gap:4px; }
+.settings-theme-option strong { color:#263958; font-size:13px; }
+.settings-theme-option small { color:#8290a4; font-size:11px; }
+.settings-theme-option input { width:18px; height:18px; accent-color:#315f9f; cursor:pointer; }
+:root[data-theme="dark"] .settings-group h3, :root[data-theme="dark"] .settings-theme-option strong { color:#edf3fb; }
+:root[data-theme="dark"] .settings-group > p, :root[data-theme="dark"] .settings-theme-option small { color:#aab7ca; }
+:root[data-theme="dark"] .settings-theme-option { background:#1c2635; border-color:#3a475b; }
