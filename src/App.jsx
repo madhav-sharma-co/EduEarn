@@ -606,7 +606,9 @@ function App() {
   const discoverTypes = useMemo(() => [...new Set(resources.map(item => String(item.type || "").toLowerCase()).filter(Boolean))], [resources]);
 
   const visibleHomeResources = isSupabaseConfigured ? resources : sampleResources;
-  const homeFeaturedResources = visibleHomeResources.slice(0, Math.min(5, visibleHomeResources.length));
+  // Keep the suggestion carousel populated while the community library is empty
+  // (including after the initial Supabase fetch completes).
+  const homeFeaturedResources = (resources.length ? resources : sampleResources).slice(0, 5);
   const [homeFeaturedIndex, setHomeFeaturedIndex] = useState(0);
   useEffect(() => {
     if (page !== "Home" || homeFeaturedResources.length < 2) return;
