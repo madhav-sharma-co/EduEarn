@@ -351,6 +351,24 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const term = query.trim().replace(/^@/, "");
+    if (!supabase || !query.trim().startsWith("@") || term.length < 2) {
+      setCreatorProfileResults([]);
+      return;
+    }
+    let active = true;
+    const searchProfiles = async () => {
+      const { data } = await supabase.from("profiles")
+        .select("id,username,display_name,bio,avatar_url")
+        .ilike("username", term + "%")
+        .limit(8);
+      if (active) setCreatorProfileResults(data || []);
+    };
+    searchProfiles();
+    return () => { active = false; };
+  }, [query]);
+
   const categories = useMemo(() => ["All", ...new Set(resources.map(item => item.category).filter(Boolean))], [resources]);
   const filtered = useMemo(() => resources.filter(item =>
     (category === "All" || item.category === category) &&
@@ -684,6 +702,16 @@ function App() {
             </label>
             {(category !== "All" || discoverType !== "All" || discoverSort !== "newest") && <button type="button" className="discover-reset-filters" onClick={() => {setCategory("All");setDiscoverType("All");setDiscoverSort("newest");}}>Reset filters</button>}
           </div>
+          {query.trim().startsWith("@") && creatorProfileResults.length > 0 && <section className="discover-creators">
+            <div className="discover-section-heading"><h2>Profiles</h2><span>{creatorProfileResults.length} matching</span></div>
+            <div className="creator-discover-grid">
+              {creatorProfileResults.map(creator => <button type="button" className="creator-discover-card" key={creator.id} onClick={() => openCreatorProfile(creator.id)}>
+                {creator.avatar_url ? <img src={creator.avatar_url} alt="" className="creator-discover-avatar"/> : <span className="creator-discover-avatar creator-discover-initial">{(creator.display_name || "C").charAt(0).toUpperCase()}</span>}
+                <span className="creator-discover-copy"><strong>{creator.display_name || creator.username}</strong><span>@{creator.username}</span><small>{creator.bio || "EduEarn creator"}</small></span>
+                <span className="creator-discover-arrow"><ArrowRight size={16}/></span>
+              </button>)}
+            </div>
+          </section>}
           {discoverCreators.length > 0 && <section className="discover-creators">
             <div className="discover-section-heading"><h2>Creators to discover</h2><span>{discoverCreators.length} {discoverCreators.length === 1 ? "creator" : "creators"}</span></div>
             <div className="creator-discover-grid">
@@ -708,6 +736,31 @@ function App() {
           />}
           {query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
           {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
+        </section> : page === "Create" ? <section className="creator-dashboard">
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">YOUR CREATOR SPACE</span><h1>Creator dashboard</h1><p>Create, organize and publish learning resources.</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          <div className="creator-dashboard-stats">
+            <div><span>Created drafts</span><strong>{drafts.filter(item => item.status === "draft" || item.status === "rejected").length}</strong></div>
+            <div><span>In review</span><strong>{drafts.filter(item => item.status === "pending_review").length}</strong></div>
+            <div><span>Published</span><strong>{myPublishedResources.length}</strong></div>
+          </div>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Created drafts</h2><p>Private work and submissions awaiting review.</p></div><span>{drafts.length}</span></div>
+            {draftsLoading ? <p className="creator-dashboard-empty">Loading your drafts…</p> : drafts.length ? <div className="creator-resource-list">{drafts.map(item => <article className="creator-resource-row" key={item.id}><div className="creator-resource-icon"><FileText size={20}/></div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.resource_type} · {item.status === "pending_review" ? "In review" : item.status === "rejected" ? "Needs changes" : "Draft"}</span></div>{item.status !== "pending_review" && <button type="button" className="secondary-btn" onClick={() => openDraftEditor(item)}>Edit</button>}</article>)}</div> : <p className="creator-dashboard-empty">You haven't created any drafts yet. Start with Create new.</p>}
+          </section>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Published</h2><p>Approved resources visible in Discover and the Home feed.</p></div><span>{myPublishedResources.length}</span></div>
+            {myPublishedResources.length ? <div className="creator-resource-list">{myPublishedResources.map(item => <article className="creator-resource-row" key={item.id}><div className={"creator-resource-icon "+item.color}>{item.type === "Video" ? <PlayCircle size={20}/> : <FileText size={20}/>}</div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.type} · {item.category} · {item.likes} likes</span></div><button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button></article>)}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
+          </section>
+        </section> : page === "Creator" ? <section className="profile-page public-creator-page">
+          {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
+            <div className="profile-overview">
+              {publicCreator.avatar_url ? <img className="profile-avatar-large" src={publicCreator.avatar_url} alt="Profile picture"/> : <div className="profile-avatar-large">{(publicCreator.display_name || publicCreator.username || "C").charAt(0).toUpperCase()}</div>}
+              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p>@{publicCreator.username}</p>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
+            </div>
+            <div className="profile-stats-row"><div><strong>{creatorResources.length}</strong><span>Posts</span></div><div><strong>{creatorResources.reduce((n,item)=>n+(item.likes||0),0)}</strong><span>Likes</span></div><div><strong>{creatorSubscriberCount}</strong><span>Subscribers</span></div></div>
+            {session?.user?.id !== publicCreator.id && <div className="profile-actions"><button className="primary-btn" type="button" onClick={toggleCreatorSubscription}>{subscribedToCreator ? "Subscribed" : "Subscribe"}</button>{publicCreator.contact_email && <a className="secondary-btn" href={"mailto:"+encodeURIComponent(publicCreator.contact_email)}><Mail size={16}/> Contact</a>}</div>}
+            <section className="profile-posts"><div className="profile-posts-heading"><div><span className="eyebrow">CREATOR CONTRIBUTIONS</span><h2>Published</h2></div><span>{creatorResources.length} posts</span></div>
+              {creatorResources.length ? <div className="profile-post-grid">{creatorResources.map(item => <article className="profile-post-card" key={item.id}><button type="button" className="profile-post-open" onClick={()=>openResourceDetail(item)}><div className={"profile-post-cover "+item.color}><FileText size={30}/><span>{item.type}</span></div><div className="profile-post-info"><strong>{item.title}</strong><span>{item.category}</span><small>{item.likes} likes</small></div></button></article>)}</div> : <p className="creator-dashboard-empty">This creator hasn't published any resources yet.</p>}
+            </section>
+          </>}
         </section> : page === "Profile" ? <section className="profile-page">
           <div className="profile-overview">
             {profile.avatar_url
