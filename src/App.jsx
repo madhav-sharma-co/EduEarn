@@ -532,7 +532,19 @@ function App() {
         </nav>
       </header>
       <div className="page-content" aria-label={page + " page"}>
-        {page === "Profile" ? <section className="profile-page">
+        {page === "Discover" ? <section className="discover-page">
+          <div className="discover-search-wrap">
+            <Search size={19} aria-hidden="true"/>
+            <input
+              type="search"
+              aria-label="Search discover resources"
+              placeholder="Search resources, topics or creators..."
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+            />
+            {query && <button type="button" className="discover-search-clear" onClick={() => setQuery("")} aria-label="Clear search"><X size={17}/></button>}
+          </div>
+        </section> : page === "Profile" ? <section className="profile-page">
           <div className="profile-overview">
             {profile.avatar_url
               ? <img className="profile-avatar-large" src={profile.avatar_url} alt="Profile picture" />
