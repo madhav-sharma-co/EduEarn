@@ -534,15 +534,18 @@ function App() {
       <div className="page-content" aria-label={page + " page"}>
         {page === "Profile" ? <section className="profile-page">
           <div className="profile-overview">
-            <div className="profile-avatar-large" aria-label="Profile initial">{(profile.display_name || session.user.user_metadata?.display_name || session.user.email || "U").trim().charAt(0).toUpperCase()}</div>
+            {profile.avatar_url
+              ? <img className="profile-avatar-large" src={profile.avatar_url} alt="Profile picture" />
+              : <div className="profile-avatar-large" role="img" aria-label="Profile initial">{(profile.display_name || session.user.user_metadata?.display_name || session.user.email || "U").trim().charAt(0).toUpperCase()}</div>}
             <div className="profile-identity">
               <h1>{profile.display_name || session.user.user_metadata?.display_name || "Your name"}</h1>
               <p>@{profile.username || "username"}</p>
+              {profile.bio?.trim() && <p className="profile-bio">{profile.bio}</p>}
             </div>
           </div>
           <div className="profile-actions">
             <button className="primary-btn" type="button" onClick={() => setProfileEditOpen(true)}><Pencil size={16}/> Edit profile</button>
-            <button className="secondary-btn" type="button" onClick={signOut}><LogOut size={16}/> Sign out</button>
+            <button className="secondary-btn" type="button" onClick={signOut}><LogOut size={16}/> Logout</button>
           </div>
         </section> : <div className="empty-workspace-page" aria-hidden="true" />}
       </div>
@@ -551,6 +554,7 @@ function App() {
           <div className="modal-head"><div><span className="eyebrow">YOUR ACCOUNT</span><h2>Edit profile</h2></div><button type="button" className="icon-btn" onClick={() => setProfileEditOpen(false)} aria-label="Close"><X/></button></div>
           <label>Name<input required maxLength="60" value={profile.display_name} onChange={event => setProfile(current => ({...current,display_name:event.target.value}))} placeholder="Your name"/></label>
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
+          <label>Profile picture URL (optional)<input type="url" value={profile.avatar_url} onChange={event => setProfile(current => ({...current,avatar_url:event.target.value}))} placeholder="https://..."/></label>
           <label>Bio (optional)<textarea rows="3" maxLength="280" value={profile.bio} onChange={event => setProfile(current => ({...current,bio:event.target.value}))} placeholder="A little about you"/></label>
           <button className="primary-btn full-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"} <ArrowRight size={16}/></button>
         </form>
