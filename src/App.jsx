@@ -161,7 +161,7 @@ function App() {
     if (!supabase || !userId) { setDrafts([]); return; }
     setDraftsLoading(true);
     const [{ data, error }, { data: cats }] = await Promise.all([
-      supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,category_id,created_at").eq("creator_id", userId).in("status", ["draft", "pending_review"]).order("created_at", { ascending: false }),
+      supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,category_id,created_at,status").eq("creator_id", userId).in("status", ["draft", "pending_review", "rejected"]).order("created_at", { ascending: false }),
       supabase.from("categories").select("id,name").order("name")
     ]);
     if (error) setNotice("We couldn't load your creator drafts. Please refresh and try again.");
@@ -492,7 +492,7 @@ function App() {
         if (error) await supabase.storage.from("eduearn-private").remove([path]);
       }
     }
-    if (!error && previousPath && (selectedFile || safeLink)) {
+    if (!error && publishNow && resourceId) {\n      const reviewResult = await supabase.from("resources").update({ status: "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");\n      error = reviewResult.error;\n    }\n    if (!error && previousPath && (selectedFile || safeLink)) {
       await supabase.storage.from("eduearn-private").remove([previousPath]);
     }
     setFormBusy(false);
