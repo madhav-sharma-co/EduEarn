@@ -1242,3 +1242,62 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   flex: 1;
 }
 .auth-modal label { margin: 11px 0; }
+
+
+/* Simple profile overview */
+.profile-page {
+  width: min(100%, 880px);
+  margin: 52px auto;
+  padding: 0 24px;
+}
+.profile-overview {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.profile-avatar-large {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 104px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent, #6958d8);
+  color: #fff;
+  font-size: 42px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.profile-identity h1 {
+  margin: 0;
+  color: var(--text, #182235);
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.2;
+  font-weight: 700;
+}
+.profile-identity p {
+  margin: 7px 0 0;
+  color: var(--muted, #8290a4);
+  font-size: 15px;
+}
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 0;
+}
+.profile-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+}
+.profile-edit-modal { max-width: 460px; }
+@media (max-width: 520px) {
+  .profile-page { margin: 32px auto; padding: 0 18px; }
+  .profile-avatar-large { width: 82px; height: 82px; flex-basis: 82px; font-size: 34px; }
+  .profile-overview { gap: 16px; }
+  .profile-actions { flex-wrap: wrap; }
+  .profile-actions button { flex: 1 1 140px; }
+}
