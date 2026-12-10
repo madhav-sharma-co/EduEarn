@@ -492,7 +492,11 @@ function App() {
         if (error) await supabase.storage.from("eduearn-private").remove([path]);
       }
     }
-    if (!error && publishNow && resourceId) {\n      const reviewResult = await supabase.from("resources").update({ status: "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");\n      error = reviewResult.error;\n    }\n    if (!error && previousPath && (selectedFile || safeLink)) {
+    if (!error && publishNow && resourceId) {
+      const reviewResult = await supabase.from("resources").update({ status: "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+      error = reviewResult.error;
+    }
+    if (!error && previousPath && (selectedFile || safeLink)) {
       await supabase.storage.from("eduearn-private").remove([previousPath]);
     }
     setFormBusy(false);
