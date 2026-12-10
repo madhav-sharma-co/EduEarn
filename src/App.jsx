@@ -122,6 +122,12 @@ function App() {
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 1000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setActiveSlide(index => (index + 1) % 3), 5200);
     return () => window.clearInterval(timer);
   }, []);
