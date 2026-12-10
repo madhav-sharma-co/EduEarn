@@ -48,6 +48,8 @@ function mapResource(row, likeCount = 0) {
     creator: row.creator?.display_name || "EduEarn creator",
     creatorId: row.creator?.id || null,
     creatorUsername: row.creator?.username || "",
+    creatorAvatar: safeExternalUrl(row.creator?.avatar_url) || "",
+    creatorBio: row.creator?.bio || "",
     description: row.description,
     level: "Community",
     likes: likeCount,
@@ -337,8 +339,24 @@ function App() {
   const filtered = useMemo(() => resources.filter(item =>
     (category === "All" || item.category === category) &&
     (page !== "Profile" || saved.includes(item.id)) &&
-    [item.title, item.creator, item.description, item.category].join(" ").toLowerCase().includes(query.toLowerCase())
+    [item.title, item.creator, item.description, item.category].join(" ").toLowerCase().includes(query.trim().toLowerCase())
   ), [resources, category, query, page, saved]);
+  const discoverCreators = useMemo(() => {
+    const byId = new Map();
+    resources.forEach(item => {
+      if (!item.creatorId) return;
+      const current = byId.get(item.creatorId);
+      if (!current) byId.set(item.creatorId, {
+        id: item.creatorId, name: item.creator, username: item.creatorUsername,
+        avatar: item.creatorAvatar, bio: item.creatorBio, publishedCount: 1
+      });
+      else current.publishedCount += 1;
+    });
+    const term = query.trim().toLowerCase();
+    return [...byId.values()].filter(creator =>
+      !term || [creator.name, creator.username, creator.bio].join(" ").toLowerCase().includes(term)
+    );
+  }, [resources, query]);
 
   const go = (id) => { setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
@@ -536,14 +554,41 @@ function App() {
           <div className="discover-search-wrap">
             <Search size={19} aria-hidden="true"/>
             <input
-              type="search"
-              aria-label="Search discover resources"
-              placeholder="Search resources, topics or creators..."
+              type="text"
+              aria-label="Search discover resources and creators"
+              placeholder="Search creators, resources or topics..."
               value={query}
               onChange={event => setQuery(event.target.value)}
             />
             {query && <button type="button" className="discover-search-clear" onClick={() => setQuery("")} aria-label="Clear search"><X size={17}/></button>}
           </div>
+          <div className="discover-heading">
+            <div><span className="eyebrow">EXPLORE THE COMMUNITY</span><h1>{query.trim() ? "Search results" : "Discover"}</h1><p>{query.trim() ? "Creators and published resources matching your search." : "Find creators to follow and fresh resources to learn from."}</p></div>
+          </div>
+          {discoverCreators.length > 0 && <section className="discover-creators">
+            <div className="discover-section-heading"><h2>Creators to discover</h2><span>{discoverCreators.length} {discoverCreators.length === 1 ? "creator" : "creators"}</span></div>
+            <div className="creator-discover-grid">
+              {discoverCreators.map(creator => <button type="button" className="creator-discover-card" key={creator.id} onClick={() => openCreatorProfile(creator.id)}>
+                {creator.avatar ? <img src={creator.avatar} alt="" className="creator-discover-avatar"/> : <span className="creator-discover-avatar creator-discover-initial">{(creator.name || "C").charAt(0).toUpperCase()}</span>}
+                <span className="creator-discover-copy"><strong>{creator.name}</strong><span>@{creator.username || "creator"}</span><small>{creator.publishedCount} published {creator.publishedCount === 1 ? "resource" : "resources"}</small></span>
+                <span className="creator-discover-arrow"><ArrowRight size={16}/></span>
+              </button>)}
+            </div>
+          </section>}
+          {filtered.length > 0 && <ResourceSection
+            title="Published resources"
+            subtitle={query.trim() ? "Resources that match your search" : "Ideas, notes and learning resources shared by the community"}
+            items={filtered}
+            saved={saved}
+            liked={liked}
+            onSave={toggleSaved}
+            onLike={toggleLiked}
+            onCreator={openCreatorProfile}
+            onOpen={openResourceDetail}
+            empty="No published resources match this search."
+          />}
+          {query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
+          {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
         </section> : page === "Profile" ? <section className="profile-page">
           <div className="profile-overview">
             {profile.avatar_url
