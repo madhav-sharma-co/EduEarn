@@ -375,7 +375,7 @@ function App() {
     return () => { active = false; };
   }, [query]);
 
-  const categories = useMemo(() => ["All", "Creators", "Resources", "Courses", ...new Set(resources.map(item => item.category).filter(Boolean))], [resources]);
+  const categories = useMemo(() => [...new Set(["All", "Creators", "Resources", "Courses", ...resources.map(item => item.category).filter(Boolean)])], [resources]);
   const discoverTypes = ["All", "Notes", "Course", "Video", "PDF", "Link", "Article", "Presentation", "Worksheet", "Quiz", "Audio", "Other"];
   const filtered = useMemo(() => resources.filter(item =>
     (category === "All" || category === "Resources" || (category === "Courses" ? String(item.type).toLowerCase() === "course" : ["Creators"].includes(category) ? false : item.category === category)) &&
