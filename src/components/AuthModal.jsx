@@ -54,7 +54,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         const { data: existing, error: lookupError } = await supabase
           .from("profiles")
           .select("id")
-          .ilike("username", normalizedUsername)
+          .eq("username", normalizedUsername)
           .maybeSingle();
         if (lookupError) throw lookupError;
         if (existing) {
