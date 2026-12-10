@@ -1659,3 +1659,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .creator-create-modal input:not([type=file]),:root[data-theme="dark"] .creator-create-modal select,:root[data-theme="dark"] .creator-create-modal textarea{background:#182231;border-color:#40506a;color:#e8edf6}
 :root[data-theme="dark"] .creator-upload-choice,:root[data-theme="dark"] .creator-create-modal input[type=file]{background:#182231;border-color:#40506a}
 @media(max-width:600px){.creator-dashboard-heading{align-items:flex-start;flex-direction:column}.creator-dashboard-stats{gap:8px}.creator-dashboard-stats>div{padding:12px}.creator-dashboard-stats strong{font-size:21px}.creator-dashboard-section{padding:14px}.creator-create-actions{flex-direction:column}}
+
+
+/* EduEarn About page */
+.about-page{width:100%;max-width:1120px;margin:0 auto;padding-bottom:34px}
+.about-banner{width:100%;overflow:hidden;border-radius:18px;background:#edf2f8}
+.about-banner img{display:block;width:100%;height:auto;min-height:150px;max-height:310px;object-fit:cover}
+.about-byline{margin:25px 0 28px;color:var(--text-primary,#20334f);font-size:clamp(17px,2.2vw,22px);line-height:1.45;letter-spacing:-.35px}
+.about-section{padding:25px 0;border-top:1px solid var(--border-color,#e3e9f1);scroll-margin-top:24px}
+.about-section h1,.about-section h2{margin:5px 0 13px;color:var(--text-primary,#20334f);font-size:clamp(22px,2.7vw,29px);letter-spacing:-.6px}
+.about-section p{max-width:850px;margin:0 0 12px;color:var(--text-muted,#718198);font-size:13px;line-height:1.85}
+.about-contact-list{display:grid;gap:14px;margin-top:18px}
+.about-contact-list>div{display:flex;align-items:flex-start;gap:12px;color:#5277a8}
+.about-contact-list>div>span{display:flex;flex-direction:column;gap:6px}
+.about-contact-list strong{color:var(--text-primary,#20334f);font-size:12px}
+.about-contact-list a{width:fit-content;color:#4775b5;font-size:13px;text-decoration:none}
+.about-contact-list a:hover{text-decoration:underline}
+.about-help-link{display:inline-flex;align-items:center;gap:8px;margin-top:5px;color:#4775b5;font-size:13px;font-weight:750;text-decoration:none}
+.about-updated{margin:12px 0 0;color:var(--text-muted,#8794a6);font-size:11px}
+:root[data-theme="dark"] .about-byline,:root[data-theme="dark"] .about-section h1,:root[data-theme="dark"] .about-section h2,:root[data-theme="dark"] .about-contact-list strong{color:#edf3fb}
+:root[data-theme="dark"] .about-section{border-color:#35445a}
+:root[data-theme="dark"] .about-section p{color:#aab7ca}
+@media(max-width:640px){.about-banner{border-radius:12px}.about-banner img{min-height:120px}.about-byline{margin:20px 0 22px}.about-section{padding:21px 0}}
