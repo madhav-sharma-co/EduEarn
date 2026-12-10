@@ -636,16 +636,6 @@ function App() {
   const discoverTypes = useMemo(() => [...new Set(resources.map(item => String(item.type || "").toLowerCase()).filter(Boolean))], [resources]);
 
   const visibleHomeResources = isSupabaseConfigured ? resources : sampleResources;
-  // Keep the suggestion carousel populated while the community library is empty
-  // (including after the initial Supabase fetch completes).
-  const homeFeaturedResources = (resources.length ? resources : sampleResources).slice(0, 5);
-  const [homeFeaturedIndex, setHomeFeaturedIndex] = useState(0);
-  useEffect(() => {
-    if (page !== "Home" || homeFeaturedResources.length < 2) return;
-    const timer = window.setInterval(() => setHomeFeaturedIndex(index => (index + 1) % homeFeaturedResources.length), 5500);
-    return () => window.clearInterval(timer);
-  }, [page, homeFeaturedResources.length]);
-  useEffect(() => { setHomeFeaturedIndex(0); }, [page]);
 
   const currentPath = window.location.pathname;
   if (currentPath !== "/") return <NotFoundPage />;
@@ -800,17 +790,20 @@ function App() {
             </div> : <div className="profile-posts-empty"><Layers3 size={25}/><h3>No published posts yet</h3><p>When your resources are approved and published, they’ll appear here like your posts on a social profile.</p><button type="button" className="primary-btn" onClick={() => go("Create")}>Create a resource <Plus size={15}/></button></div>}
           </section>
         </section> : page === "Home" ? <section className="home-page">
-          {homeFeaturedResources.length > 0 && <section className="home-featured-section" aria-label="New launches and suggestions">
-            <div className="home-featured-heading"><div><span className="eyebrow">FRESH FINDS</span><h1>New & recommended</h1><p>Discover fresh learning resources from the community.</p></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setHomeFeaturedIndex(index => (index - 1 + homeFeaturedResources.length) % homeFeaturedResources.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setHomeFeaturedIndex(index => (index + 1) % homeFeaturedResources.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
-            {(() => { const featured = homeFeaturedResources[homeFeaturedIndex % homeFeaturedResources.length]; return <button type="button" className="home-featured-card" onClick={() => openResourceDetail(featured)}>
-              <div className={"home-featured-art " + (featured.color || "blue")} style={featured.thumbnail_url ? {backgroundImage:"linear-gradient(90deg,rgba(12,24,43,.72),rgba(12,24,43,.08)),url(" + featured.thumbnail_url + ")",backgroundSize:"cover",backgroundPosition:"center"} : undefined}>
-                <span className="home-featured-badge"><Sparkles size={13}/> {homeFeaturedIndex === 0 ? "LATEST PICK" : "YOU MIGHT LIKE"}</span>
-                <div className="home-featured-copy"><span>{featured.category} · {featured.type}</span><h2>{featured.title}</h2><p>{featured.description}</p><span className="home-featured-cta">Explore resource <ArrowRight size={15}/></span></div>
-                <div className="home-featured-icon">{featured.type === "Course" ? <GraduationCap size={56}/> : featured.type === "Video" ? <PlayCircle size={56}/> : <BookOpen size={56}/>}</div>
-              </div>
-            </button>; })()}
-            <div className="home-featured-dots" aria-label="Choose featured suggestion">{homeFeaturedResources.map((item,index) => <button key={item.id} type="button" className={index === homeFeaturedIndex ? "active" : ""} onClick={() => setHomeFeaturedIndex(index)} aria-label={"Show suggestion " + (index+1)}/>)}</div>
-          </section>}
+          <section className="home-featured-section" aria-label="Get started with EduEarn">
+            <div className="home-featured-heading"><div><span className="eyebrow">WELCOME TO EDU EARN</span><h1>Start here</h1><p>Choose what you’d like to do with EduEarn.</p></div></div>
+            <div className="home-action-cards">
+              <button type="button" className="home-action-card home-action-learning" onClick={() => go("Discover")}>
+                <span className="home-action-icon"><BookOpen size={25}/></span><span className="home-action-kicker">FOR LEARNERS</span><strong>Start learning with EduEarn</strong><span className="home-action-description">Discover notes, courses, videos and useful study resources.</span><span className="home-action-link">Start learning <ArrowRight size={15}/></span>
+              </button>
+              <button type="button" className="home-action-card home-action-create" onClick={() => go("Create")}>
+                <span className="home-action-icon"><Plus size={25}/></span><span className="home-action-kicker">FOR CREATORS</span><strong>Create with EduEarn</strong><span className="home-action-description">Share your knowledge by creating and submitting learning resources.</span><span className="home-action-link">Create a resource <ArrowRight size={15}/></span>
+              </button>
+              <button type="button" className="home-action-card home-action-explore" onClick={() => go("About")}>
+                <span className="home-action-icon"><Compass size={25}/></span><span className="home-action-kicker">GET TO KNOW US</span><strong>Explore EduEarn</strong><span className="home-action-description">Learn about EduEarn, our purpose, policies and support.</span><span className="home-action-link">Explore EduEarn <ArrowRight size={15}/></span>
+              </button>
+            </div>
+          </section>
           <ResourceSection title="Your home feed" subtitle="Recently published resources and ideas worth exploring." items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
         </section> : <section className="about-page">
           <div className="about-banner"><img src="/eduearn-banner.svg" alt="Axion Co. presents EduEarn — Free Study Notes, Share Knowledge, Earn Together"/></div>
@@ -877,6 +870,7 @@ function LandingPage({onAuth,authMode,authOpen,onCloseAuth,onSignedIn}) {
     <header className="landing-nav"><a className="landing-brand" href="/" aria-label="EduEarn home"><strong>EduEarn</strong></a><div className="landing-nav-actions"><button className="landing-login" onClick={() => onAuth("login")}>Login</button><button className="landing-signup" onClick={() => onAuth("signup")}>Sign Up</button></div></header>
     <main>
       <div className="landing-banner"><img src="/eduearn-banner.svg" alt="Axion Co. presents EduEarn — Free Study Notes, Share Knowledge, Earn Together"/></div>
+      <p className="about-byline landing-byline"><strong>Axion Co. presents EduEarn-by Madhav Sharma &amp; Team.</strong></p>
       <section className="landing-hero"><div className="landing-hero-copy"><span className="eyebrow">LEARN · CREATE · GROW</span><h1>One community.<br/><em>Endless possibilities.</em></h1><p>Discover useful study resources, share what you know, and grow together with a community built around learning.</p><div className="landing-hero-actions"><button className="landing-signup large" onClick={() => onAuth("signup")}>Create your free account <ArrowRight size={16}/></button><button className="landing-login large" onClick={() => onAuth("login")}>I already have an account</button></div><span className="landing-trust">One email. One account. Your learning journey starts here.</span></div></section>
       <section className="landing-features"><div className="landing-section-heading"><span className="eyebrow">WHAT YOU CAN DO</span><h2>Everything starts with <em>learning.</em></h2><p>EduEarn brings learners and creators into one welcoming space.</p></div><div className="landing-feature-grid"><article><span className="landing-feature-icon"><BookOpen/></span><h3>Learn freely</h3><p>Explore study notes, courses, videos and useful resources shared by the community.</p></article><article><span className="landing-feature-icon"><UploadCloud/></span><h3>Share knowledge</h3><p>Publish original learning material and help someone understand something new.</p></article><article><span className="landing-feature-icon"><Sparkles/></span><h3>Grow together</h3><p>Build your creator profile, connect with learners and track your progress.</p></article></div></section>
       <section className="landing-bottom-cta"><div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2>Ready to learn or share?</h2><p>Create one account and get started with EduEarn.</p></div><button className="landing-signup large" onClick={() => onAuth("signup")}>Get started <ArrowRight size={16}/></button></section>
