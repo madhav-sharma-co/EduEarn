@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BookOpen, Bookmark, Check, Compass, FileText,
   GraduationCap, Heart, Home, Layers3, Menu, PlayCircle, Plus, Search,
-  ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut
+  ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut, Bell
 } from "lucide-react";
 import AuthModal from "./components/AuthModal.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
@@ -75,6 +75,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [showPublish, setShowPublish] = useState(false);
   const [notice, setNotice] = useState("");
   const [loadingResources, setLoadingResources] = useState(false);
@@ -555,6 +556,7 @@ function App() {
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
+          <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setNotificationsOpen(true)} aria-label="Notifications" title="Notifications"><Bell size={19}/></button>
           <button type="button" className={page === "Profile" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Profile")} aria-label="Profile" title="Profile"><UserRound size={19}/></button>
           <button type="button" className={page === "Settings" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Settings")} aria-label="Settings" title="Settings"><Settings size={19}/></button>
         </nav>
@@ -657,7 +659,7 @@ function App() {
         </section> : <div className="empty-workspace-page" aria-hidden="true" />}
       </div>
       {profileEditOpen && <div className="modal-backdrop" onClick={() => setProfileEditOpen(false)}>
-        <form className="publish-modal profile-edit-modal" onSubmit={async event => { await saveProfile(event); }} onClick={event => event.stopPropagation()}>
+        <form className="publish-modal auth-modal profile-edit-modal" onSubmit={async event => { await saveProfile(event); }} onClick={event => event.stopPropagation()}>
           <div className="modal-head"><div><span className="eyebrow">YOUR ACCOUNT</span><h2>Edit profile</h2></div><button type="button" className="icon-btn" onClick={() => setProfileEditOpen(false)} aria-label="Close"><X/></button></div>
           <label>Name<input required maxLength="60" value={profile.display_name} onChange={event => setProfile(current => ({...current,display_name:event.target.value}))} placeholder="Your name"/></label>
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
@@ -667,6 +669,12 @@ function App() {
         </form>
       </div>}
     </main>
+    {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
+      <section className="publish-modal auth-modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notifications-title" onClick={event => event.stopPropagation()}>
+        <div className="modal-head"><div><span className="eyebrow">YOUR ACTIVITY</span><h2 id="notifications-title">Notifications</h2></div><button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div>
+        <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>When there’s activity on your account, such as updates about your published resources or creator activity, it will appear here.</p></div>
+      </section>
+    </div>}
     {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">NEW CONTRIBUTION</span><h2>{editingDraftId ? "Edit your resource draft" : "Create a resource draft"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }}><X/></button></div><label>Resource title<input required maxLength="120" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Category<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option></select></label><label>Description<textarea required maxLength="1000" rows="3" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="What will learners get from this?"/></label><label>External resource link (optional)<input type="url" value={form.link} onChange={e => setForm({...form,link:e.target.value})} placeholder="https://..."/></label><label>Or upload a PDF / PNG / JPEG (max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/></label>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing private file attached. Choose a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected: {selectedFile.name}</p>}<button className="primary-btn full-btn" type="submit" disabled={formBusy}>{formBusy ? "Saving…" : editingDraftId ? "Update private draft" : "Save private draft"} <ArrowRight size={16}/></button><p className="modal-disclaimer">Files remain in private storage until a moderator approves the resource. Only PDF, PNG and JPEG files up to 10 MB are accepted.</p></form></div>}
     {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
   </div>;
