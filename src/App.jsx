@@ -290,6 +290,7 @@ function App() {
       return;
     }
     setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "" }));
+    setProfileEditOpen(false);
     setNotice("Your profile has been updated.");
   }
 
