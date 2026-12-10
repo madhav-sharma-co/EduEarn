@@ -1504,3 +1504,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .discover-filters label:first-child { grid-column:span 2; }
   .discover-filters select { width:100%; min-width:0; }
 }
+
+
+/* Unified account and notification modal surfaces */
+.profile-edit-modal { width:min(100%,520px); }
+.notifications-modal { width:min(100%,520px); }
+.notifications-empty {
+  min-height:250px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; padding:34px 20px 24px; text-align:center;
+}
+.notifications-empty-icon {
+  width:58px; height:58px; display:grid; place-items:center; margin-bottom:17px;
+  border:1px solid #dce5f2; border-radius:18px; background:#f1f5fb; color:#456a9e;
+}
+.notifications-empty h3 { margin:0 0 8px; color:#243754; font-size:17px; font-weight:750; }
+.notifications-empty p { max-width:360px; margin:0; color:#8290a4; font-size:12px; line-height:1.75; }
+:root[data-theme="dark"] .notifications-empty-icon { background:#293a55; border-color:#405575; color:#c5d8f5; }
+:root[data-theme="dark"] .notifications-empty h3 { color:#edf3fb; }
+:root[data-theme="dark"] .notifications-empty p { color:#aab7ca; }
