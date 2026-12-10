@@ -264,8 +264,8 @@ function App() {
     const username = profile.username.trim().replace(/^@/, "").toLowerCase();
     const displayName = profile.display_name.trim();
     const avatar = profile.avatar_url.trim() ? safeExternalUrl(profile.avatar_url.trim()) : null;
-    if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
-      setNotice("Username must be 3–24 characters using letters, numbers or underscores.");
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+      setNotice("Username is required and must be 3–24 characters using letters, numbers or underscores.");
       return;
     }
     if (!displayName || displayName.length > 60 || profile.bio.length > 280) {
@@ -278,7 +278,7 @@ function App() {
     }
     setProfileBusy(true);
     const { error } = await supabase.from("profiles").update({
-      username: username || null,
+      username,
       display_name: displayName,
       bio: profile.bio.trim(),
       avatar_url: avatar,
