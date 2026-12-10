@@ -1272,6 +1272,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 42px;
   font-weight: 700;
   text-transform: uppercase;
+  object-fit: cover;
+}
+.profile-bio {
+  max-width: 560px;
+  margin: 12px 0 0 !important;
+  color: var(--text, #182235) !important;
+  font-size: 15px !important;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .profile-identity h1 {
   margin: 0;
