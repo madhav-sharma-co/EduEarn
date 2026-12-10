@@ -375,9 +375,10 @@ function App() {
     return () => { active = false; };
   }, [query]);
 
-  const categories = useMemo(() => ["All", ...new Set(resources.map(item => item.category).filter(Boolean))], [resources]);
+  const categories = useMemo(() => ["All", "Creators", "Resources", "Courses", ...new Set(resources.map(item => item.category).filter(Boolean))], [resources]);
+  const discoverTypes = ["All", "Notes", "Course", "Video", "PDF", "Link", "Article", "Presentation", "Worksheet", "Quiz", "Audio", "Other"];
   const filtered = useMemo(() => resources.filter(item =>
-    (category === "All" || item.category === category) &&
+    (category === "All" || category === "Resources" || (category === "Courses" ? String(item.type).toLowerCase() === "course" : ["Creators"].includes(category) ? false : item.category === category)) &&
     (discoverType === "All" || String(item.type).toLowerCase() === discoverType.toLowerCase()) &&
     [item.title, item.creator, item.description, item.category].join(" ").toLowerCase().includes(query.trim().toLowerCase())
   ).sort((a, b) => {
@@ -638,8 +639,7 @@ function App() {
     }
   }
 
-  const myPublishedResources = useMemo(() => resources.filter(item => item.creatorId === session?.user?.id), [resources, session]);
-  const discoverTypes = useMemo(() => [...new Set(resources.map(item => String(item.type || "").toLowerCase()).filter(Boolean))], [resources]);
+  const myPublishedResources = useMemo(() => resources.filter(item => item.creatorId === session?.user?.id), [resources]);
 
   const visibleHomeResources = isSupabaseConfigured ? resources : sampleResources;
 
@@ -689,8 +689,7 @@ function App() {
             </label>
             <label>Type
               <select value={discoverType} onChange={event => setDiscoverType(event.target.value)}>
-                <option value="All">All types</option>
-                {discoverTypes.map(item => <option key={item} value={item}>{item.charAt(0).toUpperCase()+item.slice(1)}</option>)}
+                {discoverTypes.map(item => <option key={item} value={item === "All" ? "All" : item.toLowerCase()}>{item === "All" ? "All types" : item}</option>)}
               </select>
             </label>
             <label>Sort by
@@ -712,7 +711,7 @@ function App() {
               </button>)}
             </div>
           </section>}
-          {discoverCreators.length > 0 && <section className="discover-creators">
+          {(discoverCreators.length > 0 || category === "Creators") && <section className="discover-creators">
             <div className="discover-section-heading"><h2>Creators to discover</h2><span>{discoverCreators.length} {discoverCreators.length === 1 ? "creator" : "creators"}</span></div>
             <div className="creator-discover-grid">
               {discoverCreators.map(creator => <button type="button" className="creator-discover-card" key={creator.id} onClick={() => openCreatorProfile(creator.id)}>
@@ -722,7 +721,7 @@ function App() {
               </button>)}
             </div>
           </section>}
-          {filtered.length > 0 && <ResourceSection
+          {category !== "Creators" && filtered.length > 0 && <ResourceSection
             title="Published resources"
             subtitle={query.trim() ? "Resources that match your search" : "Ideas, notes and learning resources shared by the community"}
             items={filtered}
