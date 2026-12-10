@@ -456,7 +456,7 @@ function App() {
     const previousPath = form.storagePath || "";
     const draftPayload = {
       title: form.title.trim(), description: form.description.trim(), resource_type: String(form.type || "notes").toLowerCase(),
-      status: publishNow ? "pending_review" : "draft",
+      status: "draft",
       source_url: safeLink || null, storage_path: selectedFile ? null : (safeLink ? null : previousPath),
       category_id: form.categoryId || null
     };
