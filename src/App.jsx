@@ -89,9 +89,11 @@ function App() {
   const [isModerator, setIsModerator] = useState(false);
   const [reviewQueue, setReviewQueue] = useState([]);
   const [moderationBusyId, setModerationBusyId] = useState(null);
-  const [profile, setProfile] = useState({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner" });
+  const [profile, setProfile] = useState({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner", contact_email: "" });
+  const [showContactEmail, setShowContactEmail] = useState(false);
   const [profileStats, setProfileStats] = useState({ published: 0, likes: 0, subscribers: 0 });
   const [profileBusy, setProfileBusy] = useState(false);
+  const [creatorProfileResults, setCreatorProfileResults] = useState([]);
   const [publicCreator, setPublicCreator] = useState(null);
   const [creatorResources, setCreatorResources] = useState([]);
   const [creatorSubscriberCount, setCreatorSubscriberCount] = useState(0);
@@ -196,7 +198,7 @@ function App() {
     setCreatorLoading(true);
     setPage("Creator");
     const [profileResult, resourcesResult, subscriptionsResult] = await Promise.all([
-      supabase.from("profiles").select("id,username,display_name,bio,avatar_url,account_type").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("id,username,display_name,bio,avatar_url,account_type,contact_email").eq("id", userId).maybeSingle(),
       supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type)").eq("creator_id", userId).eq("status", "published").order("created_at", { ascending: false }),
       supabase.from("creator_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("creator_id", userId)
     ]);
@@ -245,12 +247,13 @@ function App() {
 
   async function loadProfileData(userId) {
     if (!supabase || !userId) {
-      setProfile({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner" });
+      setProfile({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner", contact_email: "" });
+      setShowContactEmail(false);
       setProfileStats({ published: 0, likes: 0, subscribers: 0 });
       return;
     }
     const [profileResult, publishedResult, likesResult, subscribersResult] = await Promise.all([
-      supabase.from("profiles").select("username,display_name,bio,avatar_url,account_type").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("username,display_name,bio,avatar_url,account_type,contact_email").eq("id", userId).maybeSingle(),
       supabase.from("resources").select("id", { count: "exact", head: true }).eq("creator_id", userId).eq("status", "published"),
       supabase.from("resource_likes").select("resource_id,resources!inner(creator_id)", { count: "exact", head: true }).eq("resources.creator_id", userId),
       supabase.from("creator_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("creator_id", userId)
@@ -260,8 +263,10 @@ function App() {
       display_name: profileResult.data.display_name || "",
       bio: profileResult.data.bio || "",
       avatar_url: profileResult.data.avatar_url || "",
-      account_type: profileResult.data.account_type || "learner"
+      account_type: profileResult.data.account_type || "learner",
+      contact_email: profileResult.data.contact_email || ""
     });
+    if (profileResult.data) setShowContactEmail(!!profileResult.data.contact_email);
     else if (profileResult.error) setNotice("We couldn't load your profile details.");
     setProfileStats({
       published: publishedResult.count || 0,
@@ -294,14 +299,15 @@ function App() {
       display_name: displayName,
       bio: profile.bio.trim(),
       avatar_url: avatar,
-      account_type: profile.account_type
+      account_type: profile.account_type,
+      contact_email: showContactEmail ? (session.user.email || null) : null
     }).eq("id", session.user.id);
     setProfileBusy(false);
     if (error) {
       setNotice(error.code === "23505" ? "That username is already taken. Please choose another." : "We couldn't save your profile. Please check your details and try again.");
       return;
     }
-    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "" }));
+    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", contact_email: showContactEmail ? (session.user.email || "") : "" }));
     setProfileEditOpen(false);
     setNotice("Your profile has been updated.");
   }
@@ -366,7 +372,7 @@ function App() {
       });
       else current.publishedCount += 1;
     });
-    const term = query.trim().toLowerCase();
+    const term = query.trim().replace(/^@/, "").toLowerCase();
     return [...byId.values()].filter(creator =>
       !term || [creator.name, creator.username, creator.bio].join(" ").toLowerCase().includes(term)
     );
@@ -417,6 +423,7 @@ function App() {
   }
 
   async function submit(event) {
+    const publishNow = event.nativeEvent?.submitter?.value === "publish";
     event.preventDefault();
     if (!session?.user || !supabase) { setAuthOpen(true); return; }
     const safeLink = form.link.trim() ? safeExternalUrl(form.link.trim()) : "";
@@ -431,6 +438,7 @@ function App() {
     const previousPath = form.storagePath || "";
     const draftPayload = {
       title: form.title.trim(), description: form.description.trim(), resource_type: String(form.type || "notes").toLowerCase(),
+      ...(publishNow ? { status: "pending_review" } : {}),
       source_url: safeLink || null, storage_path: selectedFile ? null : (safeLink ? null : previousPath),
       category_id: form.categoryId || null
     };
@@ -474,12 +482,12 @@ function App() {
       setNotice("EduEarn couldn't save this resource: " + (error?.message || "Unknown storage or database error") + ". Check that you're signed in and the file is PDF, PNG or JPEG under 10 MB.");
       return;
     }
-    setNotice(editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
+    setNotice(publishNow ? "Your resource was submitted for review. It will appear in Discover and Home after approval." : editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
     setShowPublish(false);
     setEditingDraftId(null);
     setSelectedFile(null);
-    setForm({ title: "", type: "Notes", description: "", link: "", categoryId: "", storagePath: "" });
-    await loadCreatorDrafts(session.user.id);
+    setForm({ title: "", type: "notes", description: "", link: "", categoryId: "", storagePath: "" });
+    await Promise.all([loadCreatorDrafts(session.user.id), loadResources()]);
   }
 
   function openDraftEditor(draft) {
