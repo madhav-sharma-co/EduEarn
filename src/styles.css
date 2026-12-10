@@ -1448,3 +1448,59 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .discover-page .resource-info { padding:11px; }
 }
 :root[data-theme="dark"] .discover-search-wrap input { color:#e8edf6; }
+
+
+/* Profile published posts: compact two-column social profile grid */
+.profile-stats-row {
+  display:flex; align-items:center; gap:clamp(26px,6vw,64px);
+  margin:27px 0 0; padding:20px 0; border-top:1px solid var(--border,#e6ebf2);
+  border-bottom:1px solid var(--border,#e6ebf2);
+}
+.profile-stats-row > div { display:flex; align-items:baseline; gap:7px; }
+.profile-stats-row strong { color:var(--text,#20314c); font-size:18px; font-weight:800; }
+.profile-stats-row span { color:var(--muted,#8290a4); font-size:12px; }
+.profile-posts { margin-top:34px; }
+.profile-posts-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:17px; padding-bottom:13px; border-bottom:1px solid var(--border,#e6ebf2); }
+.profile-posts-heading .eyebrow { color:#6681a7; }
+.profile-posts-heading h2 { margin:5px 0 0; color:var(--text,#20314c); font-size:20px; letter-spacing:-.03em; }
+.profile-posts-heading > span { color:var(--muted,#8290a4); font-size:11px; }
+.profile-post-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.profile-post-card { min-width:0; overflow:hidden; border:1px solid var(--border,#e5eaf1); border-radius:13px; background:var(--surface,#fff); }
+.profile-post-open { display:block; width:100%; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.profile-post-cover { position:relative; min-height:185px; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#6c82b6,#9b8bd1); }
+.profile-post-cover.blue { background:linear-gradient(135deg,#386da7,#7fa8d3); }
+.profile-post-cover.orange { background:linear-gradient(135deg,#bb784d,#e5b37d); }
+.profile-post-cover.green { background:linear-gradient(135deg,#428b79,#9ac6a4); }
+.profile-post-cover.pink { background:linear-gradient(135deg,#b36f91,#dfacc0); }
+.profile-post-cover.cyan { background:linear-gradient(135deg,#398b9d,#91c9d2); }
+.profile-post-cover.violet { background:linear-gradient(135deg,#6958b8,#a99cde); }
+.profile-post-cover > span { position:absolute; left:10px; top:10px; padding:5px 8px; border-radius:7px; background:rgba(16,28,48,.58); color:#fff; font-size:10px; font-weight:700; }
+.profile-post-info { display:flex; flex-direction:column; gap:5px; padding:12px 13px 14px; }
+.profile-post-info strong { display:-webkit-box; overflow:hidden; color:var(--text,#263958); font-size:13px; line-height:1.45; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.profile-post-info span,.profile-post-info small { color:var(--muted,#8290a4); font-size:10px; }
+.profile-posts-empty { min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 18px; border:1px dashed var(--border,#d9e1ec); border-radius:14px; text-align:center; color:var(--muted,#8290a4); }
+.profile-posts-empty h3 { margin:11px 0 5px; color:var(--text,#263958); font-size:16px; }
+.profile-posts-empty p { max-width:400px; margin:0 0 14px; font-size:12px; line-height:1.65; }
+.profile-posts-empty .primary-btn { display:inline-flex; align-items:center; gap:7px; }
+.discover-filters { display:flex; align-items:flex-end; flex-wrap:wrap; gap:11px; margin:0 0 25px; }
+.discover-filters label { display:flex; flex-direction:column; gap:5px; color:#8190a5; font-size:10px; font-weight:700; }
+.discover-filters select { min-width:132px; height:37px; padding:0 29px 0 10px; border:1px solid #e1e7ef; border-radius:9px; background:#fff; color:#31445f; font:inherit; font-size:11px; }
+.discover-reset-filters { height:37px; padding:0 11px; border:0; border-radius:8px; background:#edf3fb; color:#315b94; font-size:11px; font-weight:700; cursor:pointer; }
+:root[data-theme="dark"] .profile-stats-row strong,
+:root[data-theme="dark"] .profile-posts-heading h2,
+:root[data-theme="dark"] .profile-post-info strong,
+:root[data-theme="dark"] .profile-posts-empty h3 { color:#edf3fb; }
+:root[data-theme="dark"] .profile-post-card { background:#1c2635; border-color:#35445a; }
+:root[data-theme="dark"] .discover-filters select { background:#1c2635; border-color:#3a475b; color:#e8edf6; }
+:root[data-theme="dark"] .discover-reset-filters { background:#293a55; color:#dce9fb; }
+@media(max-width:520px) {
+  .profile-post-grid { gap:9px; }
+  .profile-post-cover { min-height:125px; }
+  .profile-post-info { padding:10px; }
+  .profile-post-info strong { font-size:11px; }
+  .profile-stats-row { justify-content:space-between; gap:8px; }
+  .profile-stats-row > div { flex-direction:column; gap:2px; }
+  .discover-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .discover-filters label:first-child { grid-column:span 2; }
+  .discover-filters select { width:100%; min-width:0; }
+}
