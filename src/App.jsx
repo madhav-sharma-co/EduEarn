@@ -56,6 +56,7 @@ function mapResource(row, likeCount = 0) {
     creatorUsername: row.creator?.username || "",
     creatorAvatar: safeExternalUrl(row.creator?.avatar_url) || "",
     creatorBio: row.creator?.bio || "",
+    creatorAccountType: row.creator?.account_type || "learner",
     description: row.description,
     created_at: row.created_at || null,
     level: "Community",
@@ -96,6 +97,7 @@ function App() {
   const [reviewQueue, setReviewQueue] = useState([]);
   const [moderationBusyId, setModerationBusyId] = useState(null);
   const [profile, setProfile] = useState({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner", contact_email: "" });
+  const [accountType, setAccountType] = useState("learner");
   const [showContactEmail, setShowContactEmail] = useState(false);
   const [profileStats, setProfileStats] = useState({ published: 0, likes: 0, subscribers: 0 });
   const [profileBusy, setProfileBusy] = useState(false);
@@ -254,6 +256,7 @@ function App() {
   async function loadProfileData(userId) {
     if (!supabase || !userId) {
       setProfile({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner", contact_email: "" });
+      setAccountType("learner");
       setShowContactEmail(false);
       setProfileStats({ published: 0, likes: 0, subscribers: 0 });
       return;
@@ -272,7 +275,10 @@ function App() {
       account_type: profileResult.data.account_type || "learner",
       contact_email: profileResult.data.contact_email || ""
     });
-    if (profileResult.data) setShowContactEmail(!!profileResult.data.contact_email);
+    if (profileResult.data) {
+      setAccountType(profileResult.data.account_type || "learner");
+      setShowContactEmail(!!profileResult.data.contact_email);
+    }
     else if (profileResult.error) setNotice("We couldn't load your profile details.");
     setProfileStats({
       published: publishedResult.count || 0,
@@ -305,7 +311,7 @@ function App() {
       display_name: displayName,
       bio: profile.bio.trim(),
       avatar_url: avatar,
-      account_type: profile.account_type,
+      account_type: accountType,
       contact_email: showContactEmail ? (session.user.email || null) : null
     }).eq("id", session.user.id);
     setProfileBusy(false);
@@ -313,7 +319,8 @@ function App() {
       setNotice(error.code === "23505" ? "That username is already taken. Please choose another." : "We couldn't save your profile. Please check your details and try again.");
       return;
     }
-    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", contact_email: showContactEmail ? (session.user.email || "") : "" }));
+    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", account_type: accountType, contact_email: showContactEmail ? (session.user.email || "") : "" }));
+    if (accountType !== "creator" && page === "Create") setPage("Profile");
     setProfileEditOpen(false);
     setNotice("Your profile has been updated.");
   }
@@ -368,6 +375,7 @@ function App() {
       const { data } = await supabase.from("profiles")
         .select("id,username,display_name,bio,avatar_url")
         .ilike("username", term + "%")
+        .eq("account_type", "creator")
         .limit(8);
       if (active) setCreatorProfileResults(data || []);
     };
@@ -389,7 +397,7 @@ function App() {
   const discoverCreators = useMemo(() => {
     const byId = new Map();
     resources.forEach(item => {
-      if (!item.creatorId) return;
+      if (!item.creatorId || item.creatorAccountType !== "creator") return;
       const current = byId.get(item.creatorId);
       if (!current) byId.set(item.creatorId, {
         id: item.creatorId, name: item.creator, username: item.creatorUsername,
@@ -403,7 +411,7 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { if (id === "Create" && accountType !== "creator") { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
     setResourceDetail(item);
@@ -650,7 +658,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{nav.map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => go(id)}><Icon size={18}/><span>{id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{nav.filter(({id}) => id !== "Create" || accountType === "creator").map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => go(id)}><Icon size={18}/><span>{id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -752,7 +760,7 @@ function App() {
           {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
             <div className="profile-overview">
               {publicCreator.avatar_url ? <img className="profile-avatar-large" src={publicCreator.avatar_url} alt="Profile picture"/> : <div className="profile-avatar-large">{(publicCreator.display_name || publicCreator.username || "C").charAt(0).toUpperCase()}</div>}
-              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p>@{publicCreator.username}</p>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
+              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p>@{publicCreator.username}</p><span className="profile-account-badge">Creator</span>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
             </div>
             <div className="profile-stats-row"><div><strong>{creatorResources.length}</strong><span>Posts</span></div><div><strong>{creatorResources.reduce((n,item)=>n+(item.likes||0),0)}</strong><span>Likes</span></div><div><strong>{creatorSubscriberCount}</strong><span>Subscribers</span></div></div>
             {session?.user?.id !== publicCreator.id && <div className="profile-actions"><button className="primary-btn" type="button" onClick={toggleCreatorSubscription}>{subscribedToCreator ? "Subscribed" : "Subscribe"}</button>{publicCreator.contact_email && <a className="secondary-btn" href={"mailto:"+encodeURIComponent(publicCreator.contact_email)}><Mail size={16}/> Contact</a>}</div>}
@@ -767,7 +775,7 @@ function App() {
               : <div className="profile-avatar-large" role="img" aria-label="Profile initial">{(profile.display_name || session.user.user_metadata?.display_name || session.user.email || "U").trim().charAt(0).toUpperCase()}</div>}
             <div className="profile-identity">
               <h1>{profile.display_name || session.user.user_metadata?.display_name || "Your name"}</h1>
-              <p>@{profile.username || "username"}</p>
+              <p>@{profile.username || "username"}</p><span className="profile-account-badge">{profile.account_type === "creator" ? "Creator" : "Learner"}</span>
               {profile.bio?.trim() && <p className="profile-bio">{profile.bio}</p>}
             </div>
           </div>
@@ -825,6 +833,7 @@ function App() {
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
           <label>Profile picture URL (optional)<input type="url" value={profile.avatar_url} onChange={event => setProfile(current => ({...current,avatar_url:event.target.value}))} placeholder="https://..."/></label>
           <label>Bio (optional)<textarea rows="3" maxLength="280" value={profile.bio} onChange={event => setProfile(current => ({...current,bio:event.target.value}))} placeholder="A little about you"/></label>
+          <div className="settings-group profile-account-type"><h3>Account type</h3><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></div>
           <label className="settings-confirm-check"><input type="checkbox" checked={showContactEmail} onChange={event => setShowContactEmail(event.target.checked)}/><span>Show my signup email as a public Contact option on my profile. People who view my profile can email me.</span></label>
           <button className="primary-btn full-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"} <ArrowRight size={16}/></button>
         </form>
