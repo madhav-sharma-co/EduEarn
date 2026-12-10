@@ -679,7 +679,7 @@ function App() {
             {query && <button type="button" className="discover-search-clear" onClick={() => setQuery("")} aria-label="Clear search"><X size={17}/></button>}
           </div>
           <div className="discover-heading">
-            <div><h1>{query.trim() ? "Search results" : "Discover"}</h1><p>{query.trim() ? "Creators and published resources matching your search." : "Find creators to follow and fresh resources to learn from."}</p></div>
+            <div><h1>{query.trim() ? "Search results" : "Discover"}</h1>{query.trim() && <p>Creators and published resources matching your search.</p>}</div>
           </div>
           <div className="discover-filters" aria-label="Filter published resources">
             <label>Category
@@ -833,7 +833,7 @@ function App() {
     </main>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
       <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
-        <div className="modal-head"><div><span className="eyebrow">PREFERENCES</span><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
+        <div className="modal-head"><div><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
         <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
         <div className="settings-group settings-security-group">
           <h3>Change password</h3>
@@ -858,7 +858,7 @@ function App() {
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
       <section className="publish-modal auth-modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notifications-title" onClick={event => event.stopPropagation()}>
-        <div className="modal-head"><div><span className="eyebrow">YOUR ACTIVITY</span><h2 id="notifications-title">Notifications</h2></div><button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div>
+        <div className="modal-head"><div><h2 id="notifications-title">Notifications</h2></div><button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div>
         <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>When there’s activity on your account, such as updates about your published resources or creator activity, it will appear here.</p></div>
       </section>
     </div>}
