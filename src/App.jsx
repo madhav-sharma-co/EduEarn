@@ -64,6 +64,8 @@ function App() {
   const [page, setPage] = useState("Home");
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
+  const [discoverType, setDiscoverType] = useState("All");
+  const [discoverSort, setDiscoverSort] = useState("newest");
   const [resources, setResources] = useState(sampleResources);
   const [saved, setSaved] = useState([]);
   const [liked, setLiked] = useState([]);
@@ -338,9 +340,13 @@ function App() {
   const categories = useMemo(() => ["All", ...new Set(resources.map(item => item.category).filter(Boolean))], [resources]);
   const filtered = useMemo(() => resources.filter(item =>
     (category === "All" || item.category === category) &&
-    (page !== "Profile" || saved.includes(item.id)) &&
+    (discoverType === "All" || String(item.type).toLowerCase() === discoverType.toLowerCase()) &&
     [item.title, item.creator, item.description, item.category].join(" ").toLowerCase().includes(query.trim().toLowerCase())
-  ), [resources, category, query, page, saved]);
+  ).sort((a, b) => {
+    if (discoverSort === "oldest") return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    if (discoverSort === "popular") return (b.likes || 0) - (a.likes || 0);
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  }), [resources, category, discoverType, discoverSort, query]);
   const discoverCreators = useMemo(() => {
     const byId = new Map();
     resources.forEach(item => {
@@ -358,7 +364,7 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
     setResourceDetail(item);
@@ -526,6 +532,9 @@ function App() {
     }
   }
 
+  const myPublishedResources = useMemo(() => resources.filter(item => item.creatorId === session?.user?.id), [resources, session]);
+  const discoverTypes = useMemo(() => [...new Set(resources.map(item => String(item.type || "").toLowerCase()).filter(Boolean))], [resources]);
+
   const visibleHomeResources = isSupabaseConfigured ? resources.slice(0, 3) : sampleResources.slice(0, 3);
 
   const currentPath = window.location.pathname;
@@ -565,6 +574,27 @@ function App() {
           <div className="discover-heading">
             <div><span className="eyebrow">EXPLORE THE COMMUNITY</span><h1>{query.trim() ? "Search results" : "Discover"}</h1><p>{query.trim() ? "Creators and published resources matching your search." : "Find creators to follow and fresh resources to learn from."}</p></div>
           </div>
+          <div className="discover-filters" aria-label="Filter published resources">
+            <label>Category
+              <select value={category} onChange={event => setCategory(event.target.value)}>
+                {categories.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Type
+              <select value={discoverType} onChange={event => setDiscoverType(event.target.value)}>
+                <option value="All">All types</option>
+                {discoverTypes.map(item => <option key={item} value={item}>{item.charAt(0).toUpperCase()+item.slice(1)}</option>)}
+              </select>
+            </label>
+            <label>Sort by
+              <select value={discoverSort} onChange={event => setDiscoverSort(event.target.value)}>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="popular">Most liked</option>
+              </select>
+            </label>
+            {(category !== "All" || discoverType !== "All" || discoverSort !== "newest") && <button type="button" className="discover-reset-filters" onClick={() => {setCategory("All");setDiscoverType("All");setDiscoverSort("newest");}}>Reset filters</button>}
+          </div>
           {discoverCreators.length > 0 && <section className="discover-creators">
             <div className="discover-section-heading"><h2>Creators to discover</h2><span>{discoverCreators.length} {discoverCreators.length === 1 ? "creator" : "creators"}</span></div>
             <div className="creator-discover-grid">
@@ -600,10 +630,29 @@ function App() {
               {profile.bio?.trim() && <p className="profile-bio">{profile.bio}</p>}
             </div>
           </div>
+          <div className="profile-stats-row">
+            <div><strong>{profileStats.published}</strong><span>Posts</span></div>
+            <div><strong>{profileStats.likes}</strong><span>Likes</span></div>
+            <div><strong>{profileStats.subscribers}</strong><span>Subscribers</span></div>
+          </div>
           <div className="profile-actions">
             <button className="primary-btn" type="button" onClick={() => setProfileEditOpen(true)}><Pencil size={16}/> Edit profile</button>
             <button className="secondary-btn" type="button" onClick={signOut}><LogOut size={16}/> Logout</button>
           </div>
+          <section className="profile-posts">
+            <div className="profile-posts-heading"><div><span className="eyebrow">YOUR CONTRIBUTIONS</span><h2>Published</h2></div><span>{myPublishedResources.length} {myPublishedResources.length === 1 ? "post" : "posts"}</span></div>
+            {myPublishedResources.length ? <div className="profile-post-grid">
+              {myPublishedResources.map(item => <article className="profile-post-card" key={item.id}>
+                <button type="button" className="profile-post-open" onClick={() => openResourceDetail(item)}>
+                  <div className={"profile-post-cover "+item.color} style={item.thumbnail_url ? {backgroundImage:"url("+item.thumbnail_url+")",backgroundSize:"cover",backgroundPosition:"center"} : undefined}>
+                    {item.type === "Video" ? <PlayCircle size={31}/> : item.type === "Course" ? <GraduationCap size={31}/> : <FileText size={31}/>}
+                    <span>{item.type}</span>
+                  </div>
+                  <div className="profile-post-info"><strong>{item.title}</strong><span>{item.category}</span><small>{item.likes} likes</small></div>
+                </button>
+              </article>)}
+            </div> : <div className="profile-posts-empty"><Layers3 size={25}/><h3>No published posts yet</h3><p>When your resources are approved and published, they’ll appear here like your posts on a social profile.</p><button type="button" className="primary-btn" onClick={() => go("Create")}>Create a resource <Plus size={15}/></button></div>}
+          </section>
         </section> : <div className="empty-workspace-page" aria-hidden="true" />}
       </div>
       {profileEditOpen && <div className="modal-backdrop" onClick={() => setProfileEditOpen(false)}>
