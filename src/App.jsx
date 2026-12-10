@@ -526,9 +526,9 @@ function App() {
         <button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 1050) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button>
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
-          <button type="button" className={page === "Discover" ? "topbar-text-link active" : "topbar-text-link"} onClick={() => go("Discover")}>Discover</button>
-          <button type="button" className={page === "Profile" ? "topbar-text-link active" : "topbar-text-link"} onClick={() => go("Profile")}>Profile</button>
-          <button type="button" className={page === "Settings" ? "topbar-icon active icon-btn" : "topbar-icon icon-btn"} onClick={() => go("Settings")} aria-label="Settings" title="Settings"><Settings size={19}/></button>
+          <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
+          <button type="button" className={page === "Profile" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Profile")} aria-label="Profile" title="Profile"><UserRound size={19}/></button>
+          <button type="button" className={page === "Settings" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Settings")} aria-label="Settings" title="Settings"><Settings size={19}/></button>
         </nav>
       </header>
       <div className="page-content" aria-label={page + " page"}>
