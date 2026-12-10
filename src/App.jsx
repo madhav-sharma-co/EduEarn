@@ -605,7 +605,15 @@ function App() {
   const myPublishedResources = useMemo(() => resources.filter(item => item.creatorId === session?.user?.id), [resources, session]);
   const discoverTypes = useMemo(() => [...new Set(resources.map(item => String(item.type || "").toLowerCase()).filter(Boolean))], [resources]);
 
-  const visibleHomeResources = isSupabaseConfigured ? resources.slice(0, 3) : sampleResources.slice(0, 3);
+  const visibleHomeResources = isSupabaseConfigured ? resources : sampleResources;
+  const homeFeaturedResources = visibleHomeResources.slice(0, Math.min(5, visibleHomeResources.length));
+  const [homeFeaturedIndex, setHomeFeaturedIndex] = useState(0);
+  useEffect(() => {
+    if (page !== "Home" || homeFeaturedResources.length < 2) return;
+    const timer = window.setInterval(() => setHomeFeaturedIndex(index => (index + 1) % homeFeaturedResources.length), 5500);
+    return () => window.clearInterval(timer);
+  }, [page, homeFeaturedResources.length]);
+  useEffect(() => { setHomeFeaturedIndex(0); }, [page]);
 
   const currentPath = window.location.pathname;
   if (currentPath !== "/") return <NotFoundPage />;
@@ -724,6 +732,19 @@ function App() {
               </article>)}
             </div> : <div className="profile-posts-empty"><Layers3 size={25}/><h3>No published posts yet</h3><p>When your resources are approved and published, they’ll appear here like your posts on a social profile.</p><button type="button" className="primary-btn" onClick={() => go("Create")}>Create a resource <Plus size={15}/></button></div>}
           </section>
+        </section> : page === "Home" ? <section className="home-page">
+          {homeFeaturedResources.length > 0 && <section className="home-featured-section" aria-label="New launches and suggestions">
+            <div className="home-featured-heading"><div><span className="eyebrow">FRESH FINDS</span><h1>New & recommended</h1><p>Discover fresh learning resources from the community.</p></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setHomeFeaturedIndex(index => (index - 1 + homeFeaturedResources.length) % homeFeaturedResources.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setHomeFeaturedIndex(index => (index + 1) % homeFeaturedResources.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
+            {(() => { const featured = homeFeaturedResources[homeFeaturedIndex % homeFeaturedResources.length]; return <button type="button" className="home-featured-card" onClick={() => openResourceDetail(featured)}>
+              <div className={"home-featured-art " + (featured.color || "blue")} style={featured.thumbnail_url ? {backgroundImage:"linear-gradient(90deg,rgba(12,24,43,.72),rgba(12,24,43,.08)),url(" + featured.thumbnail_url + ")",backgroundSize:"cover",backgroundPosition:"center"} : undefined}>
+                <span className="home-featured-badge"><Sparkles size={13}/> {homeFeaturedIndex === 0 ? "LATEST PICK" : "YOU MIGHT LIKE"}</span>
+                <div className="home-featured-copy"><span>{featured.category} · {featured.type}</span><h2>{featured.title}</h2><p>{featured.description}</p><span className="home-featured-cta">Explore resource <ArrowRight size={15}/></span></div>
+                <div className="home-featured-icon">{featured.type === "Course" ? <GraduationCap size={56}/> : featured.type === "Video" ? <PlayCircle size={56}/> : <BookOpen size={56}/>}</div>
+              </div>
+            </button>; })()}
+            <div className="home-featured-dots" aria-label="Choose featured suggestion">{homeFeaturedResources.map((item,index) => <button key={item.id} type="button" className={index === homeFeaturedIndex ? "active" : ""} onClick={() => setHomeFeaturedIndex(index)} aria-label={"Show suggestion " + (index+1)}/>)}</div>
+          </section>}
+          <ResourceSection title="Your home feed" subtitle="Recently published resources and ideas worth exploring." items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
         </section> : <div className="empty-workspace-page" aria-hidden="true" />}
       </div>
       {profileEditOpen && <div className="modal-backdrop" onClick={() => setProfileEditOpen(false)}>
