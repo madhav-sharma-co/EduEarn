@@ -673,7 +673,7 @@ function App() {
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
       <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
         <div className="modal-head"><div><span className="eyebrow">PREFERENCES</span><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
-        <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><label className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><input type="checkbox" checked={darkMode} onChange={event => setDarkMode(event.target.checked)}/></label></div>
+        <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
       </section>
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
