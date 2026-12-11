@@ -111,6 +111,7 @@ function App() {
   const [form, setForm] = useState({ title: "", type: "notes", description: "", link: "", categoryId: "", storagePath: "" });
   const [selectedFile, setSelectedFile] = useState(null);
   const [session, setSession] = useState(null);
+  const [emailVerified, setEmailVerified] = useState(() => window.location.pathname === "/auth/confirm" && (window.location.hash.includes("type=signup") || new URLSearchParams(window.location.search).get("verified") === "1"));
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("signup");
   const [profileSection, setProfileSection] = useState("Profile");
@@ -358,6 +359,7 @@ function App() {
     });
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (window.location.pathname === "/auth/confirm" && (_event === "SIGNED_IN" || window.location.hash.includes("type=signup"))) setEmailVerified(true);
       setSession(nextSession);
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
@@ -658,6 +660,17 @@ function App() {
   const visibleHomeResources = isSupabaseConfigured ? resources : sampleResources;
 
   const currentPath = window.location.pathname;
+  if (currentPath === "/auth/confirm") return <main className="verification-page">
+    <div className="verification-card">
+      <div className={emailVerified ? "verification-icon success" : "verification-icon"}>{emailVerified ? <Check size={34}/> : <Mail size={34}/>}</div>
+      <p className="eyebrow">EDUEARN ACCOUNT SECURITY</p>
+      <h1>{emailVerified ? "You're verified!" : "Confirming your email"}</h1>
+      <p>{emailVerified ? "Your email address has been verified successfully. Your EduEarn account is ready." : "If you just clicked your verification email, please wait a moment while we confirm your account. If this page remains unchanged, the link may have expired or already been used."}</p>
+      {emailVerified ? <button className="primary-btn" type="button" onClick={async () => { if (supabase && session?.user) await supabase.auth.signOut(); setSession(null); setAuthMode("login"); setAuthOpen(true); window.history.replaceState({}, "", "/auth/confirm"); }}>Login to your account <ArrowRight size={17}/></button> : <button className="secondary-btn" type="button" onClick={() => { setAuthMode("signup"); setAuthOpen(true); }}>Back to EduEarn</button>}
+      <a href="/" className="verification-home">Visit EduEarn</a>
+    </div>
+    {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }}/>}
+  </main>;
   if (currentPath !== "/") return <NotFoundPage />;
   if (!session?.user) return <LandingPage onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authMode={authMode} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
 
