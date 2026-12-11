@@ -673,7 +673,7 @@ function App() {
     {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }}/>}
   </main>;
   const publicInfoMatch = currentPath.match(/^\/(about|privacy|terms|contact|help)\/?$/);
-  if (publicInfoMatch) return <PublicInfoPage activeSection={publicInfoMatch[1]} onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} />;
+  if (publicInfoMatch) return <PublicInfoPage activeSection={publicInfoMatch[1]} onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authOpen={authOpen} authMode={authMode} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
   if (currentPath !== "/") return <NotFoundPage />;
   if (!session?.user) return <LandingPage onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authMode={authMode} authOpen={authOpen} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
 
@@ -910,7 +910,7 @@ function LandingPage({onAuth,authMode,authOpen,onCloseAuth,onSignedIn}) {
 }
 
 
-function PublicInfoPage({activeSection = "", onAuth}) {
+function PublicInfoPage({activeSection = "", onAuth, authOpen, authMode, onCloseAuth, onSignedIn}) {
   useEffect(() => {
     if (!activeSection || activeSection === "about") return;
     const timer = window.setTimeout(() => document.getElementById(activeSection)?.scrollIntoView({behavior:"smooth",block:"start"}), 80);
@@ -930,6 +930,7 @@ function PublicInfoPage({activeSection = "", onAuth}) {
       <p className="about-updated">© 2026 Axion Co. · EduEarn</p>
     </main>
     {standalone && <footer className="public-info-footer"><a href="/">Home</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a><a href="/help">Help</a></footer>}
+    {standalone && authOpen && <AuthModal initialMode={authMode} onClose={onCloseAuth} onSignedIn={onSignedIn}/>}
   </div>;
 }
 
