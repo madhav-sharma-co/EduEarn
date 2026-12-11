@@ -3,6 +3,7 @@ import { X, Lock, UserRound, AtSign, Mail, ArrowRight } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
+const EMAIL_CONFIRM_REDIRECT = "https://eduearn-app.vercel.app/?auth=confirm";
 
 export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" }) {
   const [mode, setMode] = useState(initialMode);
@@ -66,7 +67,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/?auth=confirm`,
+            emailRedirectTo: EMAIL_CONFIRM_REDIRECT,
             data: { display_name: displayName.trim(), username: normalizedUsername }
           }
         });
@@ -121,7 +122,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: `${window.location.origin}/?auth=confirm` }
+        options: { emailRedirectTo: EMAIL_CONFIRM_REDIRECT }
       });
       if (error) throw error;
       setMessage("A new confirmation email has been sent. Use the newest confirmation link.");
