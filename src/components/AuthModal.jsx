@@ -66,7 +66,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/confirm`,
+            emailRedirectTo: `${window.location.origin}/?auth=confirm`,
             data: { display_name: displayName.trim(), username: normalizedUsername }
           }
         });
@@ -121,7 +121,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: `${window.location.origin}/auth/confirm` }
+        options: { emailRedirectTo: `${window.location.origin}/?auth=confirm` }
       });
       if (error) throw error;
       setMessage("A new confirmation email has been sent. Use the newest confirmation link.");
