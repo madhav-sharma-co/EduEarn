@@ -66,7 +66,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/auth/confirm`,
             data: { display_name: displayName.trim(), username: normalizedUsername }
           }
         });
@@ -76,7 +76,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           onClose();
         } else {
           setConfirmationPending(true);
-          setMessage("Account created. Check your email and confirm your address before signing in.");
+          setMessage("Account created! Check your inbox for the EduEarn verification email. Open its Verify button to activate your account.");
         }
       } else {
         const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/login-with-username`, {
@@ -121,7 +121,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: window.location.origin }
+        options: { emailRedirectTo: `${window.location.origin}/auth/confirm` }
       });
       if (error) throw error;
       setMessage("A new confirmation email has been sent. Use the newest confirmation link.");
