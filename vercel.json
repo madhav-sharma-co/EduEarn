@@ -47,6 +47,10 @@
     {
       "source": "/auth/confirm/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
