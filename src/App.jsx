@@ -360,6 +360,10 @@ function App() {
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if ((window.location.pathname === "/auth/confirm" || new URLSearchParams(window.location.search).get("auth") === "confirm") && (_event === "SIGNED_IN" || window.location.hash.includes("type=signup"))) setEmailVerified(true);
+      if (_event === "PASSWORD_RECOVERY") {
+        setAuthMode("recovery");
+        setAuthOpen(true);
+      }
       setSession(nextSession);
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
