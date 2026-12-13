@@ -3,6 +3,7 @@ import { X, Lock, UserRound, AtSign, Mail, ArrowRight } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
+const RESERVED_ADMIN_USERNAME = "axion.co";
 const EMAIL_CONFIRM_REDIRECT = "https://eduearn-app.vercel.app/?auth=confirm";
 const PASSWORD_RESET_REDIRECT = "https://eduearn-app.vercel.app/?auth=recovery";
 
@@ -44,7 +45,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         setMessage("Your passwords do not match.");
         return;
       }
-    } else if (mode === "login" && !USERNAME_PATTERN.test(normalizedUsername)) {
+    } else if (mode === "login" && !USERNAME_PATTERN.test(normalizedUsername) && normalizedUsername !== RESERVED_ADMIN_USERNAME) {
       setMessage("Enter your username.");
       return;
     } else if (mode === "forgot" && !normalizedEmail) {
@@ -171,7 +172,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         <label>Confirm password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter your password again"/></div></label>
       </>}
       {mode === "login" && <>
-        <label>Username<div className="auth-input"><AtSign size={16}/><input required minLength="3" maxLength="24" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username"/></div></label>
+        <label>Username<div className="auth-input"><AtSign size={16}/><input required minLength="3" maxLength="24" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username or Axion.co"/></div></label>
         <label>Password<div className="auth-input"><Lock size={16}/><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password"/></div></label>
       </>}
       {mode === "forgot" && <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>}
