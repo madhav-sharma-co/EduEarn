@@ -462,7 +462,9 @@ function App() {
       setNotice(error.code === "23505" ? "That username is already taken. Please choose another." : "We couldn't save your profile. Please check your details and try again.");
       return;
     }
-    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", account_type: accountType, contact_email: showContactEmail ? (session.user.email || "") : "" }));
+    const savedAccountType = isAxionAdmin ? "creator" : accountType;
+    setAccountType(savedAccountType);
+    setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", account_type: savedAccountType, contact_email: showContactEmail ? (session.user.email || "") : "" }));
     if (accountType !== "creator" && page === "Create") setPage("Profile");
     setProfileEditOpen(false);
     setNotice("Your profile has been updated.");
@@ -1087,7 +1089,7 @@ function App() {
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
           <label>Profile picture URL (optional)<input type="url" value={profile.avatar_url} onChange={event => setProfile(current => ({...current,avatar_url:event.target.value}))} placeholder="https://..."/></label>
           <label>Bio (optional)<textarea rows="3" maxLength="280" value={profile.bio} onChange={event => setProfile(current => ({...current,bio:event.target.value}))} placeholder="A little about you"/></label>
-          <div className="settings-group profile-account-type"><h3>Account type</h3><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></div>
+          <div className="settings-group profile-account-type"><h3>Account type</h3>{isAxionAdmin ? <p>Official Admin + Creator Pro account. Creator access is permanently enabled for this account.</p> : <><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></>}</div>
           <label className="settings-confirm-check"><input type="checkbox" checked={showContactEmail} onChange={event => setShowContactEmail(event.target.checked)}/><span>Show my signup email as a public Contact option on my profile. People who view my profile can email me.</span></label>
           <button className="primary-btn full-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"} <ArrowRight size={16}/></button>
         </form>
