@@ -1776,3 +1776,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .public-info-shell>.about-page{width:calc(100% - 32px)}
   .public-info-footer{justify-content:flex-start;padding:18px 16px;gap:12px 18px}
 }
+
+
+/* Paid resource cards and detail page */
+.paid-resource-price{display:inline-flex;align-items:center;width:fit-content;margin:2px 0 10px;padding:6px 10px;border:1px solid #d9e6f8;border-radius:999px;background:#f0f5fd;color:#315f9e;font-size:11px;font-weight:800;letter-spacing:.1px}
+.resource-detail-page{width:100%;max-width:1000px;margin:0 auto;padding:4px 0 42px}
+.resource-detail-page>.secondary-btn{margin-bottom:18px}
+.resource-detail-card{overflow:hidden;border:1px solid var(--border-color,#e3e9f1);border-radius:20px;background:var(--surface,#fff);box-shadow:0 12px 36px rgba(30,48,76,.07)}
+.resource-detail-card>.resource-cover{min-height:260px;border-radius:0}
+.resource-detail-card>.resource-info{padding:clamp(22px,4vw,38px)}
+.resource-detail-card .resource-info h1{margin:14px 0 10px;color:var(--text-primary,#20334f);font-size:clamp(25px,4vw,36px);letter-spacing:-1px;line-height:1.15}
+.resource-detail-card .resource-info>p{max-width:720px;color:var(--text-muted,#718198);font-size:14px;line-height:1.8}
+.paid-resource-checkout-notice{display:grid;justify-items:start;gap:10px;max-width:600px;margin-top:24px;padding:20px;border:1px solid #dce6f4;border-radius:16px;background:#f5f8fd}
+.paid-resource-checkout-notice>strong{color:#234f89;font-size:clamp(24px,4vw,32px);letter-spacing:-.7px}
+.paid-resource-checkout-notice>p{margin:0;color:#61738d;font-size:13px;line-height:1.7}
+.paid-resource-checkout-notice .secondary-btn:disabled{opacity:.72;cursor:not-allowed}
+:root[data-theme="dark"] .paid-resource-price{border-color:#38577e;background:#1c3451;color:#c2d9fb}
+:root[data-theme="dark"] .resource-detail-card{background:#172438;border-color:#35445a}
+:root[data-theme="dark"] .resource-detail-card .resource-info h1{color:#edf3fb}
+:root[data-theme="dark"] .resource-detail-card .resource-info>p{color:#aab7ca}
+:root[data-theme="dark"] .paid-resource-checkout-notice{border-color:#38506e;background:#1b2b41}
+:root[data-theme="dark"] .paid-resource-checkout-notice>strong{color:#c2d9fb}
+:root[data-theme="dark"] .paid-resource-checkout-notice>p{color:#b3c1d4}
+@media(max-width:640px){.resource-detail-page{padding-bottom:28px}.resource-detail-card{border-radius:15px}.resource-detail-card>.resource-cover{min-height:190px}.resource-detail-card>.resource-info{padding:20px}.paid-resource-checkout-notice{padding:16px}}
