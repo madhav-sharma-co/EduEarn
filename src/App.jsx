@@ -974,7 +974,7 @@ function App() {
               return <article className="creator-resource-row" key={item.id}>
                 <div className={"creator-resource-icon "+item.color}>{item.type === "Video" ? <PlayCircle size={20}/> : <FileText size={20}/>}</div>
                 <div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.type} · {item.category} · {item.likes} likes</span>
-                  {!isAxionAdmin && <div className="creator-price-controls">
+                  <div className="creator-price-controls">
                     <label>Paid price (INR)</label>
                     <input type="number" min="1" max="100000" step="0.01" placeholder="e.g. 99.00" value={priceInputs[item.id] || ""} onChange={event => setPriceInputs(current => ({ ...current, [item.id]: event.target.value }))} disabled={profileStats.subscribers < 25 || priceBusyId === item.id}/>
                     {price?.status === "active" ? <><span className="creator-price-status">Active · ₹{(Number(price.price_minor) / 100).toFixed(2)}</span><button type="button" className="secondary-btn" onClick={() => pauseResourcePrice(item.id)} disabled={priceBusyId === item.id}>Pause</button></> : <button type="button" className="secondary-btn" onClick={() => saveResourcePrice(item.id)} disabled={profileStats.subscribers < 25 || priceBusyId === item.id}>{priceBusyId === item.id ? "Saving…" : "Set paid price"}</button>}
