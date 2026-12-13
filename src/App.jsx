@@ -809,10 +809,10 @@ function App() {
           <section className="creator-dashboard-section creator-earnings-section">
             <div className="creator-dashboard-section-head"><div><h2>Creator earnings</h2><p>Advertising and paid-content revenue, once verified.</p></div><span>{myCreatorTier.name} tier</span></div>
             {earningsLoading ? <p className="creator-dashboard-empty">Loading earnings…</p> : creatorEarnings.length ? <div className="creator-dashboard-stats">
-              {creatorEarnings.map(row => <React.Fragment key={row.currency}>
+              {creatorEarnings.map(row => <div key={row.currency} className="creator-earnings-currency">
                 <div><span>Verified earnings · {row.currency}</span><strong>{(Number(row.verified_net_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
                 <div><span>Pending review · {row.currency}</span><strong>{(Number(row.pending_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.pending_event_count} pending events</small></div>
-              </React.Fragment>)}
+              </div>)}
             </div> : <p className="creator-dashboard-empty">No earnings have been recorded yet. Eligible ad and paid-content revenue will appear here after the relevant systems launch and events are verified.</p>}
             <p className="creator-dashboard-empty">These figures are records only, not withdrawable funds. Payouts are not enabled yet.</p>
           </section>
