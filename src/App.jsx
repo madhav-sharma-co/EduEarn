@@ -1054,7 +1054,7 @@ function App() {
             <div><strong>{profileStats.subscribers}</strong><span>Subscribers</span></div>
           </div>
           <div className="profile-actions">
-            <button className="primary-btn" type="button" onClick={() => setProfileEditOpen(true)}><Pencil size={16}/> Edit profile</button>
+            {!isAxionAdmin && <button className="primary-btn" type="button" onClick={() => setProfileEditOpen(true)}><Pencil size={16}/> Edit profile</button>}
             <button className="secondary-btn" type="button" onClick={signOut}><LogOut size={16}/> Logout</button>
           </div>
           <section className="profile-posts">
