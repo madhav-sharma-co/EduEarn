@@ -90,6 +90,9 @@ function App() {
   const [formBusy, setFormBusy] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [creatorEarnings, setCreatorEarnings] = useState([]);
+  const [creatorPrices, setCreatorPrices] = useState([]);
+  const [priceInputs, setPriceInputs] = useState({});
+  const [priceBusyId, setPriceBusyId] = useState(null);
   const [earningsLoading, setEarningsLoading] = useState(false);
   const [creatorCategories, setCreatorCategories] = useState([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
@@ -191,16 +194,63 @@ function App() {
   }
 
   async function loadCreatorDrafts(userId) {
-    if (!supabase || !userId) { setDrafts([]); return; }
+    if (!supabase || !userId) { setDrafts([]); setCreatorPrices([]); return; }
     setDraftsLoading(true);
-    const [{ data, error }, { data: cats }] = await Promise.all([
+    const [{ data, error }, { data: cats }, { data: prices, error: pricesError }] = await Promise.all([
       supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,category_id,created_at,status").eq("creator_id", userId).in("status", ["draft", "pending_review", "rejected"]).order("created_at", { ascending: false }),
-      supabase.from("categories").select("id,name").order("name")
+      supabase.from("categories").select("id,name").order("name"),
+      supabase.from("resource_prices").select("resource_id,price_minor,currency,status").eq("creator_id", userId)
     ]);
     if (error) setNotice("We couldn't load your creator drafts. Please refresh and try again.");
     else setDrafts(data || []);
+    if (pricesError) setNotice("Your paid-content settings could not be loaded.");
+    else {
+      setCreatorPrices(prices || []);
+      setPriceInputs(current => {
+        const next = { ...current };
+        (prices || []).forEach(price => { if (next[price.resource_id] === undefined) next[price.resource_id] = (Number(price.price_minor) / 100).toFixed(2); });
+        return next;
+      });
+    }
     setCreatorCategories(cats || []);
     setDraftsLoading(false);
+  }
+
+  async function saveResourcePrice(resourceId) {
+    if (!supabase || !session?.user) { setAuthOpen(true); return; }
+    if (profileStats.subscribers < 25) {
+      setNotice("Paid content unlocks at 25 subscribers.");
+      return;
+    }
+    const amount = Number(priceInputs[resourceId]);
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100000 || Math.round(amount * 100) !== amount * 100) {
+      setNotice("Enter a valid INR price between ₹1 and ₹1,00,000, with up to two decimal places.");
+      return;
+    }
+    setPriceBusyId(resourceId);
+    const existing = creatorPrices.find(price => price.resource_id === resourceId);
+    const payload = { resource_id: resourceId, creator_id: session.user.id, price_minor: Math.round(amount * 100), currency: "INR", status: "active" };
+    const result = existing
+      ? await supabase.from("resource_prices").update({ price_minor: payload.price_minor, currency: payload.currency, status: "active" }).eq("resource_id", resourceId)
+      : await supabase.from("resource_prices").insert(payload);
+    setPriceBusyId(null);
+    if (result.error) {
+      setNotice(result.error.message?.includes("25 subscribers") ? "Paid content unlocks at 25 subscribers." : "We couldn't activate this paid listing. Check that the resource is published and has a valid file or link.");
+      return;
+    }
+    await loadCreatorDrafts(session.user.id);
+    await loadResources();
+    setNotice("Paid listing activated. Checkout is not enabled yet.");
+  }
+
+  async function pauseResourcePrice(resourceId) {
+    if (!supabase || !session?.user) return;
+    setPriceBusyId(resourceId);
+    const { error } = await supabase.from("resource_prices").update({ status: "paused" }).eq("resource_id", resourceId);
+    setPriceBusyId(null);
+    if (error) { setNotice("We couldn't pause this paid listing."); return; }
+    await loadCreatorDrafts(session.user.id);
+    setNotice("Paid listing paused. Existing verified buyers retain access.");
   }
 
   async function loadModerationQueue(userId) {
@@ -820,7 +870,22 @@ function App() {
             {draftsLoading ? <p className="creator-dashboard-empty">Loading your drafts…</p> : drafts.length ? <div className="creator-resource-list">{drafts.map(item => <article className="creator-resource-row" key={item.id}><div className="creator-resource-icon"><FileText size={20}/></div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.resource_type} · {item.status === "pending_review" ? "In review" : item.status === "rejected" ? "Needs changes" : "Draft"}</span></div>{item.status !== "pending_review" && <button type="button" className="secondary-btn" onClick={() => openDraftEditor(item)}>Edit</button>}</article>)}</div> : <p className="creator-dashboard-empty">You haven't created any drafts yet. Start with Create new.</p>}
           </section>
           <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Published</h2><p>Approved resources visible in Discover and the Home feed.</p></div><span>{myPublishedResources.length}</span></div>
-            {myPublishedResources.length ? <div className="creator-resource-list">{myPublishedResources.map(item => <article className="creator-resource-row" key={item.id}><div className={"creator-resource-icon "+item.color}>{item.type === "Video" ? <PlayCircle size={20}/> : <FileText size={20}/>}</div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.type} · {item.category} · {item.likes} likes</span></div><button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button></article>)}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
+            {myPublishedResources.length ? <div className="creator-resource-list">{myPublishedResources.map(item => {
+              const price = creatorPrices.find(entry => entry.resource_id === item.id);
+              return <article className="creator-resource-row" key={item.id}>
+                <div className={"creator-resource-icon "+item.color}>{item.type === "Video" ? <PlayCircle size={20}/> : <FileText size={20}/>}</div>
+                <div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.type} · {item.category} · {item.likes} likes</span>
+                  <div className="creator-price-controls">
+                    <label>Paid price (INR)</label>
+                    <input type="number" min="1" max="100000" step="0.01" placeholder="e.g. 99.00" value={priceInputs[item.id] || ""} onChange={event => setPriceInputs(current => ({ ...current, [item.id]: event.target.value }))} disabled={profileStats.subscribers < 25 || priceBusyId === item.id}/>
+                    {price?.status === "active" ? <><span className="creator-price-status">Active · ₹{(Number(price.price_minor) / 100).toFixed(2)}</span><button type="button" className="secondary-btn" onClick={() => pauseResourcePrice(item.id)} disabled={priceBusyId === item.id}>Pause</button></> : <button type="button" className="secondary-btn" onClick={() => saveResourcePrice(item.id)} disabled={profileStats.subscribers < 25 || priceBusyId === item.id}>{priceBusyId === item.id ? "Saving…" : "Set paid price"}</button>}
+                  </div>
+                  {profileStats.subscribers < 25 && <small>Paid listings unlock at 25 subscribers.</small>}
+                  {price && price.status !== "active" && <small>Listing paused. Its content remains protected.</small>}
+                </div>
+                <button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button>
+              </article>;
+            })}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
           </section>
         </section> : page === "Creator" ? <section className="profile-page public-creator-page">
           {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
