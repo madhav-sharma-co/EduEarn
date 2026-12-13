@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BookOpen, Bookmark, Check, Compass, FileText,
   GraduationCap, Heart, Home, Layers3, Menu, PlayCircle, Plus, Search,
-  ShieldCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut, Bell
+  ShieldCheck, BadgeCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut, Bell
 } from "lucide-react";
 import AuthModal from "./components/AuthModal.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
@@ -28,6 +28,14 @@ const homeSuggestions = [
   { kicker: "FOR CREATORS", title: "Create with EduEarn", description: "Turn what you know into helpful resources and share your knowledge with learners.", cta: "Create a resource", badge: "SHARE YOUR KNOWLEDGE", color: "violet", icon: Plus, page: "Create" },
   { kicker: "GET TO KNOW US", title: "Explore EduEarn", description: "Discover the purpose behind EduEarn, our community, policies and support.", cta: "Explore EduEarn", badge: "WELCOME TO EDU EARN", color: "green", icon: Compass, page: "About" }
 ];
+
+function UsernameLabel({ username }) {
+  const normalized = String(username || "").replace(/^@/, "").toLowerCase();
+  const isModeratorAccount = normalized === "axion.co";
+  const isVerifiedFounder = normalized === "madhavsharma";
+  const label = isModeratorAccount ? "Axion.co" : (username || "username").replace(/^@/, "");
+  return <span className="username-label"><span>@{label}</span>{isModeratorAccount && <ShieldCheck className="username-shield-icon" size={15} aria-label="Moderator and admin account" title="Moderator / admin account"/>}{isVerifiedFounder && <BadgeCheck className="username-verified-icon" size={16} aria-label="Verified founder" title="Verified founder"/>}</span>;
+}
 
 function getUploadMime(file) {
   const known = { "application/pdf": "application/pdf", "image/png": "image/png", "image/jpeg": "image/jpeg" };
@@ -425,8 +433,9 @@ function App() {
     const username = profile.username.trim().replace(/^@/, "").toLowerCase();
     const displayName = profile.display_name.trim();
     const avatar = profile.avatar_url.trim() ? safeExternalUrl(profile.avatar_url.trim()) : null;
-    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-      setNotice("Username is required and must be 3–24 characters using letters, numbers or underscores.");
+    const isModeratorAccount = session.user.id === "ea8e77b4-c56f-4432-9c7b-8351e0ddf8d4";
+    if (!/^[a-z0-9_]{3,24}$/.test(username) && !(isModeratorAccount && username === "axion.co")) {
+      setNotice(isModeratorAccount ? "Username must be 3–24 characters using letters, numbers or underscores, or the reserved Axion.co username." : "Username is required and must be 3–24 characters using letters, numbers or underscores.");
       return;
     }
     if (!displayName || displayName.length > 60 || profile.bio.length > 280) {
@@ -894,7 +903,7 @@ function App() {
             <div className="creator-discover-grid">
               {creatorProfileResults.map(creator => <button type="button" className="creator-discover-card" key={creator.id} onClick={() => openCreatorProfile(creator.id)}>
                 {creator.avatar_url ? <img src={creator.avatar_url} alt="" className="creator-discover-avatar"/> : <span className="creator-discover-avatar creator-discover-initial">{(creator.display_name || "C").charAt(0).toUpperCase()}</span>}
-                <span className="creator-discover-copy"><strong>{creator.display_name || creator.username}</strong><span>@{creator.username}</span><small>{creator.bio || "EduEarn creator"}</small></span>
+                <span className="creator-discover-copy"><strong>{creator.display_name || creator.username}</strong><UsernameLabel username={creator.username}/><small>{creator.bio || "EduEarn creator"}</small></span>
                 <span className="creator-discover-arrow"><ArrowRight size={16}/></span>
               </button>)}
             </div>
@@ -999,7 +1008,7 @@ function App() {
           {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
             <div className="profile-overview">
               {publicCreator.avatar_url ? <img className="profile-avatar-large" src={publicCreator.avatar_url} alt="Profile picture"/> : <div className="profile-avatar-large">{(publicCreator.display_name || publicCreator.username || "C").charAt(0).toUpperCase()}</div>}
-              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p>@{publicCreator.username}</p><span className="profile-account-badge">Creator</span>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
+              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p><UsernameLabel username={publicCreator.username}/></p><span className="profile-account-badge">Creator</span>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
             </div>
             <div className="profile-stats-row"><div><strong>{creatorResources.length}</strong><span>Posts</span></div><div><strong>{creatorResources.reduce((n,item)=>n+(item.likes||0),0)}</strong><span>Likes</span></div><div><strong>{creatorSubscriberCount}</strong><span>Subscribers</span></div></div>
             {session?.user?.id !== publicCreator.id && <div className="profile-actions"><button className={subscribedToCreator ? "creator-subscribe-btn is-subscribed" : "creator-subscribe-btn"} type="button" onClick={toggleCreatorSubscription} disabled={subscriptionBusy} aria-pressed={subscribedToCreator} aria-busy={subscriptionBusy} aria-label={subscribedToCreator ? "Unsubscribe from creator" : "Subscribe to creator"}>{subscriptionBusy ? <span className="creator-subscribe-label">Updating...</span> : subscribedToCreator ? <><Check size={16}/><span className="creator-subscribe-label">Subscribed</span></> : <><Plus size={16}/><span className="creator-subscribe-label">Subscribe</span></>}</button>{publicCreator.contact_email && <a className="creator-contact-btn" href={"mailto:"+encodeURIComponent(publicCreator.contact_email)}><Mail size={17}/> <span>Contact</span></a>}</div>}
@@ -1014,7 +1023,7 @@ function App() {
               : <div className="profile-avatar-large" role="img" aria-label="Profile initial">{(profile.display_name || session.user.user_metadata?.display_name || session.user.email || "U").trim().charAt(0).toUpperCase()}</div>}
             <div className="profile-identity">
               <h1>{profile.display_name || session.user.user_metadata?.display_name || "Your name"}</h1>
-              <p>@{profile.username || "username"}</p><span className="profile-account-badge">{profile.account_type === "creator" ? "Creator" : "Learner"}</span>
+              <p><UsernameLabel username={profile.username || "username"}/></p><span className="profile-account-badge">{profile.account_type === "creator" ? "Creator" : "Learner"}</span>
               {profile.bio?.trim() && <p className="profile-bio">{profile.bio}</p>}
             </div>
           </div>
