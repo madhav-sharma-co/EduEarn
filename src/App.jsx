@@ -280,24 +280,41 @@ function App() {
 
   async function loadModerationQueue(userId) {
     if (!supabase || !userId) { setIsModerator(false); setReviewQueue([]); return; }
-    const { data: membership, error: membershipError } = await supabase
-      .from("moderators").select("user_id").eq("user_id", userId).maybeSingle();
-    if (membershipError || !membership) { setIsModerator(false); setReviewQueue([]); return; }
-    setIsModerator(true);
-    const { data, error } = await supabase.from("resources")
-      .select("id,title,description,resource_type,source_url,storage_path,category_id,created_at,category:categories(name),creator:profiles(display_name)")
-      .eq("status", "pending_review").order("created_at", { ascending: true });
-    if (error) setNotice("The moderation queue could not be loaded.");
-    else {
+    try {
+      const { data: membership, error: membershipError } = await supabase
+        .from("moderators").select("user_id").eq("user_id", userId).maybeSingle();
+      if (membershipError) {
+        setIsModerator(false);
+        setReviewQueue([]);
+        setNotice("We couldn't verify moderator access: " + membershipError.message);
+        return;
+      }
+      if (!membership) { setIsModerator(false); setReviewQueue([]); return; }
+      setIsModerator(true);
+      const { data, error } = await supabase.from("resources")
+        .select("id,title,description,resource_type,source_url,storage_path,category_id,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(display_name)")
+        .eq("status", "pending_review").order("created_at", { ascending: true });
+      if (error) {
+        setReviewQueue([]);
+        setNotice("We couldn't load the moderation queue: " + error.message);
+        return;
+      }
       const queue = await Promise.all((data || []).map(async item => {
         let fileUrl = "";
         if (item.storage_path) {
-          const { data: signed } = await supabase.storage.from("eduearn-private").createSignedUrl(item.storage_path, 900);
-          fileUrl = signed?.signedUrl || "";
+          try {
+            const { data: signed, error: signedError } = await supabase.storage.from("eduearn-private").createSignedUrl(item.storage_path, 900);
+            if (!signedError) fileUrl = signed?.signedUrl || "";
+          } catch (signedError) {
+            console.warn("Moderator preview URL unavailable:", signedError);
+          }
         }
         return { ...item, fileUrl };
       }));
       setReviewQueue(queue);
+    } catch (error) {
+      setReviewQueue([]);
+      setNotice("We couldn't load the moderation queue. " + (error?.message || "Please refresh and try again."));
     }
   }
 
