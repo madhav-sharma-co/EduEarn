@@ -807,7 +807,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{nav.filter(({id}) => id !== "Create" || accountType === "creator").map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => go(id)}><Icon size={18}/><span>{id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator"), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -954,6 +954,29 @@ function App() {
                 <button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button>
               </article>;
             })}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
+          </section>
+        </section> : page === "Moderation" && isModerator ? <section className="creator-dashboard moderation-dashboard">
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">EDUEARN TRUST & SAFETY</span><h1>Moderation dashboard</h1><p>Review creator submissions before they become visible to learners.</p></div><button className="secondary-btn" type="button" onClick={() => loadModerationQueue(session?.user?.id)}><ShieldCheck size={16}/> Refresh queue</button></div>
+          <div className="creator-dashboard-stats">
+            <div><span>Awaiting review</span><strong>{reviewQueue.length}</strong></div>
+            <div><span>Moderator access</span><strong>Active</strong></div>
+          </div>
+          <section className="creator-dashboard-section">
+            <div className="creator-dashboard-section-head"><div><h2>Review queue</h2><p>Approve appropriate learning resources or reject submissions that need changes.</p></div><span>{reviewQueue.length}</span></div>
+            {reviewQueue.length ? <div className="creator-resource-list">{reviewQueue.map(item => <article className="creator-resource-row moderation-resource-row" key={item.id}>
+              <div className="creator-resource-icon"><FileText size={20}/></div>
+              <div className="creator-resource-copy">
+                <strong>{item.title}</strong>
+                <span>{item.resource_type} · {item.category?.name || "Uncategorized"} · By {item.creator?.display_name || "EduEarn creator"}</span>
+                {item.description && <p>{item.description}</p>}
+                {(item.fileUrl || item.source_url) && <a href={item.fileUrl || item.source_url} target="_blank" rel="noopener noreferrer">Preview submitted resource <ArrowRight size={14}/></a>}
+                <small>Submitted {item.created_at ? new Date(item.created_at).toLocaleString() : "date unavailable"}</small>
+              </div>
+              <div className="moderation-actions">
+                <button type="button" className="primary-btn" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "published")}>{moderationBusyId === item.id ? "Saving…" : "Approve"}</button>
+                <button type="button" className="secondary-btn" disabled={moderationBusyId === item.id} onClick={() => moderateResource(item.id, "rejected")}>Reject</button>
+              </div>
+            </article>)}</div> : <div className="profile-posts-empty"><ShieldCheck size={25}/><h3>Queue is clear</h3><p>There are no resources waiting for moderation right now. When a creator submits one for review, it will appear here.</p></div>}
           </section>
         </section> : page === "Creator" ? <section className="profile-page public-creator-page">
           {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
