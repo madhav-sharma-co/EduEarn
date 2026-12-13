@@ -1846,3 +1846,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .creator-subscribe-btn.is-subscribed{background:#3a3a3a;border-color:#505050;color:#ededed}
 :root[data-theme="dark"] .creator-subscribe-btn.is-subscribed:hover:not(:disabled){background:#3a3a3a;border-color:#505050;color:#ededed;transform:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.creator-subscribe-btn{transition:none}}
+
+
+/* Match the creator Contact action dimensions to Subscribe */
+.creator-contact-btn{
+  min-height:43px;
+  padding:0 18px;
+  border-radius:12px;
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:.01em;
+}
