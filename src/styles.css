@@ -1970,3 +1970,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .notification-item-copy strong{color:#edf3fb}
 :root[data-theme="dark"] .notification-item-copy>span,:root[data-theme="dark"] .notification-item-copy small{color:#aab7ca}
 @media(max-width:600px){.notifications-modal{max-height:calc(100dvh - 20px)}.notification-item{padding:11px}.notification-modal-actions{gap:6px}}
+
+
+/* Compact signed-in navigation on narrow phones */
+@media(max-width:420px){
+  .topbar{gap:6px;padding-left:12px;padding-right:12px}
+  .topbar-menu{width:34px;height:36px;margin-left:-4px;margin-right:0}
+  .topbar-brand{font-size:17px;letter-spacing:-.5px}
+  .topbar-page-actions{gap:2px}
+  .topbar-page-actions .topbar-icon{width:34px;height:36px;border-radius:9px}
+  .topbar-page-actions .topbar-icon svg{width:17px;height:17px}
+}
