@@ -571,7 +571,7 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator") { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator" && !isAxionAdmin) { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
     setResourceDetailReturnPage(page === "Resource" ? "Discover" : page);
@@ -841,7 +841,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ...(isAxionAdmin ? [{ id: "Admin", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : isAxionAdmin && id === "Create" ? "Content Studio" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ...(isAxionAdmin ? [{ id: "Admin", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? (isAxionAdmin ? "Content Studio" : "Studio") : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -941,7 +941,7 @@ function App() {
           {query.trim() && discoverCreators.length === 0 && creatorProfileResults.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
           {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
         </section> : page === "Create" ? <section className="creator-dashboard">
-          <div className="creator-dashboard-heading"><div>{isAxionAdmin && <span className="eyebrow">AXION.CO · ADMIN CONTENT</span>}<h1>{isAxionAdmin ? "Official content studio" : "Creator dashboard"}</h1><p>{isAxionAdmin ? "Publish and manage official EduEarn resources. Your posts go live immediately." : "Create, organize and publish learning resources."}</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          <div className="creator-dashboard-heading"><div>{isAxionAdmin && <span className="eyebrow">AXION.CO · ADMIN CONTENT</span>}<h1>{isAxionAdmin ? "Official content studio" : "Creator Studio"}</h1><p>{isAxionAdmin ? "Publish and manage official EduEarn resources. Your posts go live immediately." : "Create, organize and publish learning resources."}</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
           {isAxionAdmin && <p className="axion-admin-inline-note"><ShieldCheck size={15}/> Official administrator account · Direct publishing enabled · No review required</p>}
           <div className="creator-dashboard-stats">
             <div><span>Created drafts</span><strong>{drafts.filter(item => item.status === "draft" || item.status === "rejected").length}</strong></div>
@@ -1071,7 +1071,24 @@ function App() {
               </article>)}
             </div> : <div className="profile-posts-empty"><Layers3 size={25}/><h3>No published posts yet</h3><p>When your resources are approved and published, they’ll appear here like your posts on a social profile.</p><button type="button" className="primary-btn" onClick={() => go("Create")}>Create a resource <Plus size={15}/></button></div>}
           </section>
-        </section> : page === "Home" ? <section className="home-page">
+        </section> : page === "Home" && isAxionAdmin ? <section className="home-page role-home admin-home">
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">AXION.CO · PLATFORM OPERATIONS</span><h1>Administration</h1><p>Manage EduEarn operations, official publishing and community moderation.</p></div><span className="axion-admin-pill"><ShieldCheck size={15}/> Administrator</span></div>
+          <div className="creator-dashboard-stats"><div><span>Account status</span><strong>Active</strong></div><div><span>Review queue</span><strong>{reviewQueue.length}</strong></div><div><span>Published library</span><strong>{resources.length}</strong></div><div><span>Account access</span><strong>Full</strong></div></div>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Admin shortcuts</h2><p>Choose an area to continue.</p></div></div><div className="axion-admin-actions">
+            <button type="button" className="axion-admin-action" onClick={() => go("Create")}><Plus size={20}/><strong>Content Studio</strong><span>Create and publish official EduEarn resources.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => { setPage("Moderation"); loadModerationQueue(session?.user?.id); }}><ShieldCheck size={20}/><strong>Moderate submissions</strong><span>Review community resources awaiting approval.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Admin")}><Layers3 size={20}/><strong>Administration centre</strong><span>Review administrator tools and platform entitlements.</span></button>
+          </div></section>
+        </section> : page === "Home" && accountType === "creator" ? <section className="home-page role-home creator-home">
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">EDUEARN CREATOR SPACE</span><h1>Creator Home</h1><p>Build your learning library and share useful knowledge with the community.</p></div><button className="primary-btn" type="button" onClick={() => go("Create")}><Plus size={16}/> Open Studio</button></div>
+          <div className="creator-dashboard-stats"><div><span>Published resources</span><strong>{myPublishedResources.length}</strong></div><div><span>Resources in progress</span><strong>{drafts.length}</strong></div><div><span>Subscribers</span><strong>{profileStats.subscribers}</strong></div><div><span>Creator tier</span><strong>{myCreatorTier.name}</strong></div></div>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Your next steps</h2><p>Manage your resources and grow your audience.</p></div></div><div className="axion-admin-actions">
+            <button type="button" className="axion-admin-action" onClick={() => go("Create")}><Plus size={20}/><strong>Create a resource</strong><span>Draft, organise and submit a learning resource.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Profile")}><UserRound size={20}/><strong>View your profile</strong><span>See your published resources and subscriber activity.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Discover")}><Compass size={20}/><strong>Explore community</strong><span>Discover other creators and learning resources.</span></button>
+          </div></section>
+          <ResourceSection title="Your published resources" subtitle="A quick look at what learners can discover." items={myPublishedResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="Your published resources will appear here after approval."/>
+        </section> : page === "Home" ? <section className="home-page learner-home">
           <section className="home-featured-section" aria-label="Suggestions to get started with EduEarn">
             <div className="home-featured-heading"><div><h1>Home</h1></div><div className="home-featured-controls"><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index - 1 + homeSuggestions.length) % homeSuggestions.length)} aria-label="Previous suggestion"><ChevronLeft size={18}/></button><button type="button" className="icon-btn" onClick={() => setActiveSlide(index => (index + 1) % homeSuggestions.length)} aria-label="Next suggestion"><ChevronRight size={18}/></button></div></div>
             {(() => { const suggestion = homeSuggestions[activeSlide % homeSuggestions.length]; const SuggestionIcon = suggestion.icon; return <button type="button" className="home-featured-card" onClick={() => go(suggestion.page)}>
@@ -1083,8 +1100,8 @@ function App() {
             </button>; })()}
             <div className="home-featured-dots" aria-label="Choose a suggestion">{homeSuggestions.map((item,index) => <button key={item.page} type="button" className={index === activeSlide ? "active" : ""} onClick={() => setActiveSlide(index)} aria-label={"Show " + item.title}/>)}</div>
           </section>
-          <ResourceSection title="Explore" subtitle="" items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
-        </section> : <PublicInfoPage/>}
+          <ResourceSection title="Explore learning resources" subtitle="" items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
+        </section> : <PublicInfoPage/>
       </div>
       {profileEditOpen && <div className="modal-backdrop" onClick={() => setProfileEditOpen(false)}>
         <form className="publish-modal auth-modal profile-edit-modal" onSubmit={async event => { await saveProfile(event); }} onClick={event => event.stopPropagation()}>
