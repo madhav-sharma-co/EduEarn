@@ -116,6 +116,7 @@ function App() {
   const [moderationBusyId, setModerationBusyId] = useState(null);
   const [profile, setProfile] = useState({ username: "", display_name: "", bio: "", avatar_url: "", account_type: "learner", contact_email: "" });
   const [accountType, setAccountType] = useState("learner");
+  const [accountTypeBusy, setAccountTypeBusy] = useState(false);
   const [showContactEmail, setShowContactEmail] = useState(false);
   const [profileStats, setProfileStats] = useState({ published: 0, likes: 0, subscribers: 0 });
   const [profileBusy, setProfileBusy] = useState(false);
@@ -431,6 +432,23 @@ function App() {
     });
   }
 
+  async function switchAccountType() {
+    if (!supabase || !session?.user || isAxionAdmin || accountTypeBusy) return;
+    const nextType = accountType === "creator" ? "learner" : "creator";
+    setAccountTypeBusy(true);
+    const { error } = await supabase.from("profiles").update({ account_type: nextType }).eq("id", session.user.id);
+    setAccountTypeBusy(false);
+    if (error) {
+      setNotice("We couldn't switch your account type. Please try again.");
+      return;
+    }
+    setAccountType(nextType);
+    setProfile(current => ({ ...current, account_type: nextType }));
+    if (page === "Create" || page === "Studio") setPage("Home");
+    setSettingsOpen(false);
+    setNotice(nextType === "creator" ? "You’re now using a Creator account." : "You’re now using a Learner account.");
+  }
+
   async function saveProfile(event) {
     event.preventDefault();
     if (!supabase || !session?.user) { setAuthOpen(true); return; }
@@ -456,7 +474,6 @@ function App() {
       display_name: displayName,
       bio: profile.bio.trim(),
       avatar_url: avatar,
-      account_type: isAxionAdmin ? "creator" : accountType,
       contact_email: showContactEmail ? (session.user.email || null) : null
     }).eq("id", session.user.id);
     setProfileBusy(false);
@@ -464,10 +481,9 @@ function App() {
       setNotice(error.code === "23505" ? "That username is already taken. Please choose another." : "We couldn't save your profile. Please check your details and try again.");
       return;
     }
-    const savedAccountType = isAxionAdmin ? "creator" : accountType;
+    const savedAccountType = isAxionAdmin ? "creator" : (profile.account_type || "learner");
     setAccountType(savedAccountType);
     setProfile(current => ({ ...current, username, display_name: displayName, bio: current.bio.trim(), avatar_url: avatar || "", account_type: savedAccountType, contact_email: showContactEmail ? (session.user.email || "") : "" }));
-    if (accountType !== "creator" && page === "Create") setPage("Profile");
     setProfileEditOpen(false);
     setNotice("Your profile has been updated.");
   }
@@ -645,7 +661,7 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator" && !isAxionAdmin) { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator" && !isAxionAdmin) { setNotice("Switch your account type to Creator in Settings to access the Creator dashboard."); setSettingsOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
     setResourceDetailReturnPage(page === "Resource" ? "Discover" : page);
@@ -1184,7 +1200,6 @@ function App() {
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
           <label>Profile picture URL (optional)<input type="url" value={profile.avatar_url} onChange={event => setProfile(current => ({...current,avatar_url:event.target.value}))} placeholder="https://..."/></label>
           <label>Bio (optional)<textarea rows="3" maxLength="280" value={profile.bio} onChange={event => setProfile(current => ({...current,bio:event.target.value}))} placeholder="A little about you"/></label>
-          <div className="settings-group profile-account-type"><h3>Account role</h3>{isAxionAdmin ? <p>Administrator account. Official publishing, moderation and platform privileges are enabled.</p> : <><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></>}</div>
           <label className="settings-confirm-check"><input type="checkbox" checked={showContactEmail} onChange={event => setShowContactEmail(event.target.checked)}/><span>Show my signup email as a public Contact option on my profile. People who view my profile can email me.</span></label>
           <button className="primary-btn full-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"} <ArrowRight size={16}/></button>
         </form>
@@ -1193,6 +1208,11 @@ function App() {
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
       <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
         <div className="modal-head"><div><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
+        {!isAxionAdmin && <div className="settings-group settings-account-type">
+          <h3>Account type</h3>
+          <p>{accountType === "creator" ? "You’re using a Creator account. Switch to Learner if you mainly want to explore and save resources." : "You’re using a Learner account. Switch to Creator when you’re ready to publish and share learning resources."}</p>
+          <div className="settings-theme-option"><span><strong>{accountType === "creator" ? "Creator account" : "Learner account"}</strong><small>{accountType === "creator" ? "Creator tools and Studio are enabled." : "Learning, discovery and saved resources are enabled."}</small></span><button type="button" className="secondary-btn" disabled={accountTypeBusy} onClick={switchAccountType}>{accountTypeBusy ? "Switching…" : accountType === "creator" ? "Switch to Learner" : "Switch to Creator"}</button></div>
+        </div>}
         <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
         {!isAxionAdmin && <div className="settings-group settings-security-group">
           <h3>Change password</h3>
