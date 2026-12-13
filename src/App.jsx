@@ -736,6 +736,10 @@ function App() {
 
   async function changePassword(event) {
     event.preventDefault();
+    if (isAxionAdmin) {
+      setNotice("Administrator password changes are managed through authorised backend operations.");
+      return;
+    }
     if (!supabase || !session?.user?.email) {
       setNotice("Please sign in again before changing your password.");
       return;
@@ -1099,7 +1103,7 @@ function App() {
       <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
         <div className="modal-head"><div><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
         <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
-        <div className="settings-group settings-security-group">
+        {!isAxionAdmin && <div className="settings-group settings-security-group">
           <h3>Change password</h3>
           <p>Confirm your current password, then choose a new password for your account.</p>
           <form className="settings-form" onSubmit={changePassword}>
@@ -1108,7 +1112,7 @@ function App() {
             <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirm} onChange={event => setPasswordForm(current => ({...current,confirm:event.target.value}))} placeholder="Confirm new password"/></label>
             <button className="primary-btn full-btn" type="submit" disabled={passwordBusy}>{passwordBusy ? "Updating password…" : "Update password"} <ArrowRight size={16}/></button>
           </form>
-        </div>
+        </div>}
 {!isAxionAdmin && <div className="settings-group settings-danger-group">
           <h3>Delete account</h3>
           <p>Permanently delete your EduEarn account and profile. This action cannot be undone.</p>
@@ -1118,7 +1122,7 @@ function App() {
             <button className="settings-delete-btn" type="submit" disabled={deleteBusy || !deletePassword || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
           </form>
         </div>}
-        {isAxionAdmin && <div className="settings-group"><h3>Administrator account</h3><p>Account deletion is disabled for the official Axion.co administrator. Contact platform ownership for account-level changes.</p></div>}
+        {isAxionAdmin && <div className="settings-group"><h3>Administrator account</h3><p>Account details, username and password are managed through authorised backend operations only. Public account recovery and account deletion are disabled.</p></div>}
       </section>
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
