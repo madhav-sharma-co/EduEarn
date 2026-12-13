@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Lock, UserRound, AtSign, Mail, ArrowRight } from "lucide-react";
+import { X, Lock, UserRound, AtSign, Mail, ArrowRight, BookOpen } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
@@ -202,7 +202,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         <label>Choose your account type</label>
         <div className="account-type-toggle auth-account-type" role="group" aria-label="Choose account type">
           <button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}><UserRound size={15}/> Learner</button>
-          <button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}><BookOpenIcon/> Creator</button>
+          <button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}><BookOpen size={15}/> Creator</button>
         </div>
         <label>Username<div className="auth-input"><AtSign size={16}/><input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username"/></div><span className="auth-field-hint">3–24 characters. Letters, numbers and underscores only. Must be unique.</span></label>
         <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
@@ -230,6 +230,3 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
   </div>;
 }
 
-function BookOpenIcon() {
-  return <span aria-hidden="true" style={{ fontSize: 14, lineHeight: 1 }}>✎</span>;
-}
