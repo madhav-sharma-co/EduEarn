@@ -1912,3 +1912,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   background:#4775b5;
   border-color:#4775b5;
 }
+
+
+/* Official account username indicators */
+.username-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;white-space:nowrap}
+.username-shield-icon{color:#64748b;flex:none;stroke-width:2.5}
+.username-verified-icon{color:#2388f5;fill:#2388f5;stroke:#fff;stroke-width:2.3;flex:none}
