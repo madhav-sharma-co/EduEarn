@@ -89,6 +89,8 @@ function App() {
   const [loadingResources, setLoadingResources] = useState(false);
   const [formBusy, setFormBusy] = useState(false);
   const [drafts, setDrafts] = useState([]);
+  const [creatorEarnings, setCreatorEarnings] = useState([]);
+  const [earningsLoading, setEarningsLoading] = useState(false);
   const [creatorCategories, setCreatorCategories] = useState([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [editingDraftId, setEditingDraftId] = useState(null);
@@ -170,6 +172,22 @@ function App() {
     }));
     setResources(mapped);
     setLoadingResources(false);
+  }
+
+  async function loadCreatorEarnings(userId) {
+    if (!supabase || !userId) { setCreatorEarnings([]); return; }
+    setEarningsLoading(true);
+    const { data, error } = await supabase
+      .from("creator_earnings_summary")
+      .select("currency,verified_net_minor,pending_minor,verified_event_count,pending_event_count")
+      .eq("creator_id", userId);
+    if (error) {
+      setCreatorEarnings([]);
+      setNotice("Your earnings summary is temporarily unavailable.");
+    } else {
+      setCreatorEarnings(data || []);
+    }
+    setEarningsLoading(false);
   }
 
   async function loadCreatorDrafts(userId) {
@@ -354,6 +372,7 @@ function App() {
       setSession(data.session);
       loadPersonalActivity(data.session?.user?.id);
       loadCreatorDrafts(data.session?.user?.id);
+      loadCreatorEarnings(data.session?.user?.id);
       loadModerationQueue(data.session?.user?.id);
       loadProfileData(data.session?.user?.id);
     });
@@ -367,6 +386,7 @@ function App() {
       setSession(nextSession);
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
+      loadCreatorEarnings(nextSession?.user?.id);
       loadModerationQueue(nextSession?.user?.id);
       loadProfileData(nextSession?.user?.id);
     });
@@ -786,6 +806,16 @@ function App() {
             <div><span>In review</span><strong>{drafts.filter(item => item.status === "pending_review").length}</strong></div>
             <div><span>Published</span><strong>{myPublishedResources.length}</strong></div>
           </div>
+          <section className="creator-dashboard-section creator-earnings-section">
+            <div className="creator-dashboard-section-head"><div><h2>Creator earnings</h2><p>Advertising and paid-content revenue, once verified.</p></div><span>{myCreatorTier.name} tier</span></div>
+            {earningsLoading ? <p className="creator-dashboard-empty">Loading earnings…</p> : creatorEarnings.length ? <div className="creator-dashboard-stats">
+              {creatorEarnings.map(row => <React.Fragment key={row.currency}>
+                <div><span>Verified earnings · {row.currency}</span><strong>{(Number(row.verified_net_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
+                <div><span>Pending review · {row.currency}</span><strong>{(Number(row.pending_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.pending_event_count} pending events</small></div>
+              </React.Fragment>)}
+            </div> : <p className="creator-dashboard-empty">No earnings have been recorded yet. Eligible ad and paid-content revenue will appear here after the relevant systems launch and events are verified.</p>}
+            <p className="creator-dashboard-empty">These figures are records only, not withdrawable funds. Payouts are not enabled yet.</p>
+          </section>
           <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Created drafts</h2><p>Private work and submissions awaiting review.</p></div><span>{drafts.length}</span></div>
             {draftsLoading ? <p className="creator-dashboard-empty">Loading your drafts…</p> : drafts.length ? <div className="creator-resource-list">{drafts.map(item => <article className="creator-resource-row" key={item.id}><div className="creator-resource-icon"><FileText size={20}/></div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.resource_type} · {item.status === "pending_review" ? "In review" : item.status === "rejected" ? "Needs changes" : "Draft"}</span></div>{item.status !== "pending_review" && <button type="button" className="secondary-btn" onClick={() => openDraftEditor(item)}>Edit</button>}</article>)}</div> : <p className="creator-dashboard-empty">You haven't created any drafts yet. Start with Create new.</p>}
           </section>
