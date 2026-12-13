@@ -90,6 +90,8 @@ function App() {
   const [formBusy, setFormBusy] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [creatorEarnings, setCreatorEarnings] = useState([]);
+  const [creatorAdEarnings, setCreatorAdEarnings] = useState([]);
+  const [adEarningsLoading, setAdEarningsLoading] = useState(false);
   const [creatorPrices, setCreatorPrices] = useState([]);
   const [priceInputs, setPriceInputs] = useState({});
   const [priceBusyId, setPriceBusyId] = useState(null);
@@ -197,6 +199,22 @@ function App() {
       setCreatorEarnings(data || []);
     }
     setEarningsLoading(false);
+  }
+
+  async function loadCreatorAdEarnings(userId) {
+    if (!supabase || !userId) { setCreatorAdEarnings([]); return; }
+    setAdEarningsLoading(true);
+    const { data, error } = await supabase
+      .from("creator_ad_earnings_summary")
+      .select("currency,verified_creator_earning_minor,pending_creator_earning_minor,verified_event_count,pending_event_count")
+      .eq("creator_id", userId);
+    if (error) {
+      setCreatorAdEarnings([]);
+      setNotice("Your advertising earnings summary is temporarily unavailable.");
+    } else {
+      setCreatorAdEarnings(data || []);
+    }
+    setAdEarningsLoading(false);
   }
 
   async function loadCreatorDrafts(userId) {
@@ -433,6 +451,7 @@ function App() {
       loadPersonalActivity(data.session?.user?.id);
       loadCreatorDrafts(data.session?.user?.id);
       loadCreatorEarnings(data.session?.user?.id);
+      loadCreatorAdEarnings(data.session?.user?.id);
       loadModerationQueue(data.session?.user?.id);
       loadProfileData(data.session?.user?.id);
     });
@@ -447,6 +466,7 @@ function App() {
       loadPersonalActivity(nextSession?.user?.id);
       loadCreatorDrafts(nextSession?.user?.id);
       loadCreatorEarnings(nextSession?.user?.id);
+      loadCreatorAdEarnings(nextSession?.user?.id);
       loadModerationQueue(nextSession?.user?.id);
       loadProfileData(nextSession?.user?.id);
     });
@@ -882,14 +902,25 @@ function App() {
             <div><span>Published</span><strong>{myPublishedResources.length}</strong></div>
           </div>
           <section className="creator-dashboard-section creator-earnings-section">
-            <div className="creator-dashboard-section-head"><div><h2>Creator earnings</h2><p>Advertising and paid-content revenue, once verified.</p></div><span>{myCreatorTier.name} tier</span></div>
+            <div className="creator-dashboard-section-head"><div><h2>Paid-content earnings</h2><p>Verified earnings from eligible paid resources.</p></div><span>{myCreatorTier.name} tier</span></div>
             {earningsLoading ? <p className="creator-dashboard-empty">Loading earnings…</p> : creatorEarnings.length ? <div className="creator-dashboard-stats">
               {creatorEarnings.map(row => <div key={row.currency} className="creator-earnings-currency">
                 <div><span>Verified earnings · {row.currency}</span><strong>{(Number(row.verified_net_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
                 <div><span>Pending review · {row.currency}</span><strong>{(Number(row.pending_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.pending_event_count} pending events</small></div>
               </div>)}
-            </div> : <p className="creator-dashboard-empty">No earnings have been recorded yet. Eligible ad and paid-content revenue will appear here after the relevant systems launch and events are verified.</p>}
+            </div> : <p className="creator-dashboard-empty">No paid-content earnings have been recorded yet. Verified sales will appear here when checkout is launched.</p>}
             <p className="creator-dashboard-empty">These figures are records only, not withdrawable funds. Payouts are not enabled yet.</p>
+          </section>
+          <section className="creator-dashboard-section creator-earnings-section">
+            <div className="creator-dashboard-section-head"><div><h2>Advertising earnings</h2><p>Progressive creator share based on your subscriber tier.</p></div><span>{profileStats.subscribers >= 5000 ? "60% creator share" : profileStats.subscribers >= 1000 ? "50% creator share" : profileStats.subscribers >= 500 ? "40% creator share" : profileStats.subscribers >= 100 ? "30% creator share" : profileStats.subscribers >= 25 ? "20% creator share" : "Not yet eligible"}</span></div>
+            <p className="creator-dashboard-empty">Your current tier: {profileStats.subscribers >= 5000 ? "5,000+ subscribers" : profileStats.subscribers >= 1000 ? "1,000–4,999 subscribers" : profileStats.subscribers >= 500 ? "500–999 subscribers" : profileStats.subscribers >= 100 ? "100–499 subscribers" : profileStats.subscribers >= 25 ? "25–99 subscribers" : "0–24 subscribers"}. Shares apply only to eligible ad revenue attributed to your content, not all EduEarn advertising revenue.</p>
+            {adEarningsLoading ? <p className="creator-dashboard-empty">Loading advertising earnings…</p> : creatorAdEarnings.length ? <div className="creator-dashboard-stats">
+              {creatorAdEarnings.map(row => <div key={row.currency} className="creator-earnings-currency">
+                <div><span>Verified ad earnings · {row.currency}</span><strong>{(Number(row.verified_creator_earning_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
+                <div><span>Pending ad earnings · {row.currency}</span><strong>{(Number(row.pending_creator_earning_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.pending_event_count} pending events</small></div>
+              </div>)}
+            </div> : <p className="creator-dashboard-empty">No advertising earnings recorded yet. EduEarn has not connected an ad provider, so no ad revenue or payouts are being generated.</p>}
+            <p className="creator-dashboard-empty">These are records only, not withdrawable funds. Advertising and payouts are not active.</p>
           </section>
           <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Created drafts</h2><p>Private work and submissions awaiting review.</p></div><span>{drafts.length}</span></div>
             {draftsLoading ? <p className="creator-dashboard-empty">Loading your drafts…</p> : drafts.length ? <div className="creator-resource-list">{drafts.map(item => <article className="creator-resource-row" key={item.id}><div className="creator-resource-icon"><FileText size={20}/></div><div className="creator-resource-copy"><strong>{item.title}</strong><span>{item.resource_type} · {item.status === "pending_review" ? "In review" : item.status === "rejected" ? "Needs changes" : "Draft"}</span></div>{item.status !== "pending_review" && <button type="button" className="secondary-btn" onClick={() => openDraftEditor(item)}>Edit</button>}</article>)}</div> : <p className="creator-dashboard-empty">You haven't created any drafts yet. Start with Create new.</p>}
