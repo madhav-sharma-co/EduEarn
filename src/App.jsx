@@ -837,7 +837,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ...(isAxionAdmin ? [{ id: "Admin", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ...(isAxionAdmin ? [{ id: "Admin", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : isAxionAdmin && id === "Create" ? "Content Studio" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -937,7 +937,7 @@ function App() {
           {query.trim() && discoverCreators.length === 0 && creatorProfileResults.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
           {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
         </section> : page === "Create" ? <section className="creator-dashboard">
-          <div className="creator-dashboard-heading"><div>{isAxionAdmin && <span className="eyebrow">AXION.CO · CREATOR PRO</span>}<h1>Creator dashboard</h1><p>{isAxionAdmin ? "Publish and manage official EduEarn resources. Your posts go live immediately." : "Create, organize and publish learning resources."}</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          <div className="creator-dashboard-heading"><div>{isAxionAdmin && <span className="eyebrow">AXION.CO · ADMIN CONTENT</span>}<h1>{isAxionAdmin ? "Official content studio" : "Creator dashboard"}</h1><p>{isAxionAdmin ? "Publish and manage official EduEarn resources. Your posts go live immediately." : "Create, organize and publish learning resources."}</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
           {isAxionAdmin && <p className="axion-admin-inline-note"><ShieldCheck size={15}/> Official admin creator account · Direct publishing enabled · No review required</p>}
           <div className="creator-dashboard-stats">
             <div><span>Created drafts</span><strong>{drafts.filter(item => item.status === "draft" || item.status === "rejected").length}</strong></div>
@@ -987,15 +987,15 @@ function App() {
             })}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
           </section>
         </section> : page === "Admin" && isAxionAdmin ? <section className="creator-dashboard axion-admin-dashboard">
-          <div className="creator-dashboard-heading"><div><span className="eyebrow">AXION.CO · OFFICIAL ADMIN</span><h1>Admin dashboard</h1><p>Platform administration and creator workspace for the official EduEarn account.</p></div><span className="axion-admin-pill"><ShieldCheck size={15}/> Full access</span></div>
-          <div className="creator-dashboard-stats"><div><span>Admin status</span><strong>Active</strong></div><div><span>Creator status</span><strong>Creator Pro</strong></div><div><span>Moderation queue</span><strong>{reviewQueue.length}</strong></div><div><span>Ad experience</span><strong>Ad-free</strong></div></div>
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">AXION.CO · OFFICIAL ADMIN</span><h1>Admin dashboard</h1><p>Platform administration and official EduEarn publishing workspace.</p></div><span className="axion-admin-pill"><ShieldCheck size={15}/> Full access</span></div>
+          <div className="creator-dashboard-stats"><div><span>Admin status</span><strong>Active</strong></div><div><span>Account role</span><strong>Administrator</strong></div><div><span>Moderation queue</span><strong>{reviewQueue.length}</strong></div><div><span>Ad experience</span><strong>Ad-free</strong></div></div>
           <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Admin workspace</h2><p>Quick access to the official account's work areas.</p></div></div><div className="axion-admin-actions">
-            <button type="button" className="axion-admin-action" onClick={() => go("Create")}><Plus size={20}/><strong>Creator dashboard</strong><span>Create, edit and publish resources directly without review.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Create")}><Plus size={20}/><strong>Content studio</strong><span>Create, edit and publish official resources directly without review.</span></button>
             <button type="button" className="axion-admin-action" onClick={() => { setPage("Moderation"); loadModerationQueue(session?.user?.id); }}><ShieldCheck size={20}/><strong>Moderation centre</strong><span>Review and manage community submissions.</span></button>
-            <button type="button" className="axion-admin-action" onClick={() => go("Profile")}><UserRound size={20}/><strong>Official profile</strong><span>Manage the public @Axion.co creator profile.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Profile")}><UserRound size={20}/><strong>Official profile</strong><span>Manage the official @Axion.co admin profile.</span></button>
           </div></section>
           <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Account entitlements</h2><p>Privileges are tied to the official account ID, not its editable username.</p></div></div>
-            <div className="axion-admin-entitlements"><span><Check size={16}/> All Creator Pro features</span><span><Check size={16}/> Hosted file uploads</span><span><Check size={16}/> Paid-content tools without subscriber threshold</span><span><Check size={16}/> Direct publishing without moderation</span><span><Check size={16}/> Ad-free account experience</span><span><Check size={16}/> Moderator and admin dashboard</span></div>
+            <div className="axion-admin-entitlements"><span><Check size={16}/> Full official publishing access</span><span><Check size={16}/> Hosted file uploads</span><span><Check size={16}/> Paid-content tools without subscriber threshold</span><span><Check size={16}/> Direct publishing without moderation</span><span><Check size={16}/> Ad-free account experience</span><span><Check size={16}/> Moderator and admin dashboard</span></div>
             <p className="creator-dashboard-empty">Ad placements and payment processing are not currently active on EduEarn. Admin entitlements are in place so this account remains excluded when ad features are introduced.</p>
           </section>
         </section> : page === "Moderation" && isModerator ? <section className="creator-dashboard moderation-dashboard">
@@ -1025,7 +1025,7 @@ function App() {
           {creatorLoading ? <p className="creator-dashboard-empty">Loading creator profile…</p> : publicCreator && <>
             <div className="profile-overview">
               {publicCreator.avatar_url ? <img className="profile-avatar-large" src={publicCreator.avatar_url} alt="Profile picture"/> : <div className="profile-avatar-large">{(publicCreator.display_name || publicCreator.username || "C").charAt(0).toUpperCase()}</div>}
-              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p><UsernameLabel username={publicCreator.username}/></p><span className="profile-account-badge">Creator</span>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
+              <div className="profile-identity"><h1>{publicCreator.display_name || publicCreator.username}</h1><p><UsernameLabel username={publicCreator.username}/></p><span className="profile-account-badge">{publicCreator.username?.toLowerCase() === "axion.co" ? "Admin" : "Creator"}</span>{publicCreator.bio && <p className="profile-bio">{publicCreator.bio}</p>}</div>
             </div>
             <div className="profile-stats-row"><div><strong>{creatorResources.length}</strong><span>Posts</span></div><div><strong>{creatorResources.reduce((n,item)=>n+(item.likes||0),0)}</strong><span>Likes</span></div><div><strong>{creatorSubscriberCount}</strong><span>Subscribers</span></div></div>
             {session?.user?.id !== publicCreator.id && <div className="profile-actions"><button className={subscribedToCreator ? "creator-subscribe-btn is-subscribed" : "creator-subscribe-btn"} type="button" onClick={toggleCreatorSubscription} disabled={subscriptionBusy} aria-pressed={subscribedToCreator} aria-busy={subscriptionBusy} aria-label={subscribedToCreator ? "Unsubscribe from creator" : "Subscribe to creator"}>{subscriptionBusy ? <span className="creator-subscribe-label">Updating...</span> : subscribedToCreator ? <><Check size={16}/><span className="creator-subscribe-label">Subscribed</span></> : <><Plus size={16}/><span className="creator-subscribe-label">Subscribe</span></>}</button>{publicCreator.contact_email && <a className="creator-contact-btn" href={"mailto:"+encodeURIComponent(publicCreator.contact_email)}><Mail size={17}/> <span>Contact</span></a>}</div>}
@@ -1040,7 +1040,7 @@ function App() {
               : <div className="profile-avatar-large" role="img" aria-label="Profile initial">{(profile.display_name || session.user.user_metadata?.display_name || session.user.email || "U").trim().charAt(0).toUpperCase()}</div>}
             <div className="profile-identity">
               <h1>{profile.display_name || session.user.user_metadata?.display_name || "Your name"}</h1>
-              <p><UsernameLabel username={profile.username || "username"}/></p><span className="profile-account-badge">{profile.account_type === "creator" ? "Creator" : "Learner"}</span>
+              <p><UsernameLabel username={profile.username || "username"}/></p><span className="profile-account-badge">{isAxionAdmin ? "Admin" : profile.account_type === "creator" ? "Creator" : "Learner"}</span>
               {profile.bio?.trim() && <p className="profile-bio">{profile.bio}</p>}
             </div>
           </div>
@@ -1089,7 +1089,7 @@ function App() {
           <label>Username<input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" value={profile.username} onChange={event => setProfile(current => ({...current,username:event.target.value.toLowerCase()}))} placeholder="your_username"/></label>
           <label>Profile picture URL (optional)<input type="url" value={profile.avatar_url} onChange={event => setProfile(current => ({...current,avatar_url:event.target.value}))} placeholder="https://..."/></label>
           <label>Bio (optional)<textarea rows="3" maxLength="280" value={profile.bio} onChange={event => setProfile(current => ({...current,bio:event.target.value}))} placeholder="A little about you"/></label>
-          <div className="settings-group profile-account-type"><h3>Account type</h3>{isAxionAdmin ? <p>Official Admin + Creator Pro account. Creator access is permanently enabled for this account.</p> : <><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></>}</div>
+          <div className="settings-group profile-account-type"><h3>Account role</h3>{isAxionAdmin ? <p>Administrator account. Official publishing, moderation and platform privileges are enabled.</p> : <><p>Choose how you use EduEarn. Creator accounts can publish resources and appear in creator search.</p><div className="account-type-toggle" role="group" aria-label="Account type"><button type="button" className={accountType === "learner" ? "active" : ""} aria-pressed={accountType === "learner"} onClick={() => setAccountType("learner")}>Learner</button><button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}>Creator</button></div></>}</div>
           <label className="settings-confirm-check"><input type="checkbox" checked={showContactEmail} onChange={event => setShowContactEmail(event.target.checked)}/><span>Show my signup email as a public Contact option on my profile. People who view my profile can email me.</span></label>
           <button className="primary-btn full-btn" type="submit" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"} <ArrowRight size={16}/></button>
         </form>
@@ -1109,7 +1109,7 @@ function App() {
             <button className="primary-btn full-btn" type="submit" disabled={passwordBusy}>{passwordBusy ? "Updating password…" : "Update password"} <ArrowRight size={16}/></button>
           </form>
         </div>
-        <div className="settings-group settings-danger-group">
+{!isAxionAdmin && <div className="settings-group settings-danger-group">
           <h3>Delete account</h3>
           <p>Permanently delete your EduEarn account and profile. This action cannot be undone.</p>
           <form className="settings-form" onSubmit={deleteAccount}>
@@ -1117,7 +1117,8 @@ function App() {
             <label className="settings-confirm-check"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/><span>I understand that deleting my account is permanent.</span></label>
             <button className="settings-delete-btn" type="submit" disabled={deleteBusy || !deletePassword || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
           </form>
-        </div>
+        </div>}
+        {isAxionAdmin && <div className="settings-group"><h3>Administrator account</h3><p>Account deletion is disabled for the official Axion.co administrator. Contact platform ownership for account-level changes.</p></div>}
       </section>
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
