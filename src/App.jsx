@@ -92,6 +92,8 @@ function App() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showPublish, setShowPublish] = useState(false);
   const [notice, setNotice] = useState("");
@@ -484,6 +486,78 @@ function App() {
     if (!likeError) setLiked((likeRows || []).map(row => row.resource_id));
   }
 
+  async function loadNotifications(userId) {
+    if (!supabase || !userId) {
+      setNotifications([]);
+      return;
+    }
+    setNotificationsLoading(true);
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("id,type,title,message,resource_id,read_at,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(40);
+    setNotificationsLoading(false);
+    if (error) {
+      setNotice("Your notifications could not be loaded. Please try again.");
+      return;
+    }
+    setNotifications(data || []);
+  }
+
+  async function markNotificationRead(notificationId) {
+    if (!supabase || !session?.user?.id) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: readAt })
+      .eq("id", notificationId)
+      .eq("user_id", session.user.id);
+    if (error) {
+      setNotice("We couldn't update that notification.");
+      return;
+    }
+    setNotifications(current => current.map(item => item.id === notificationId ? { ...item, read_at: readAt } : item));
+  }
+
+  async function markAllNotificationsRead() {
+    if (!supabase || !session?.user?.id) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: readAt })
+      .eq("user_id", session.user.id)
+      .is("read_at", null);
+    if (error) {
+      setNotice("We couldn't mark your notifications as read.");
+      return;
+    }
+    setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt }));
+  }
+
+  async function openNotification(notification) {
+    if (!notification.read_at) await markNotificationRead(notification.id);
+    setNotificationsOpen(false);
+    if (notification.type === "resource_submitted") {
+      setPage("Moderation");
+      loadModerationQueue(session?.user?.id);
+    } else if (notification.type === "resource_approved") {
+      await loadResources();
+      go("Profile");
+    } else if (notification.type === "resource_rejected") {
+      go("Create");
+    } else if (notification.type === "new_subscriber") {
+      go("Profile");
+    } else if (notification.resource_id) {
+      const item = resources.find(resource => resource.id === notification.resource_id);
+      if (item) openResourceDetail(item);
+    }
+  }
+
+  useEffect(() => {
+    if (session?.user?.id) loadNotifications(session.user.id);
+    else setNotifications([]);
+  }, [session?.user?.id]);
+
   useEffect(() => {
     if (!supabase) return;
     let active = true;
@@ -852,7 +926,7 @@ function App() {
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
           <button type="button" className={page === "Profile" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Profile")} aria-label="Profile" title="Profile"><UserRound size={19}/></button>
-          <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setNotificationsOpen(true)} aria-label="Notifications" title="Notifications"><Bell size={19}/></button>
+          <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active notification-trigger" : "topbar-icon icon-btn notification-trigger"} onClick={() => { setNotificationsOpen(true); loadNotifications(session?.user?.id); }} aria-label="Notifications" title="Notifications"><Bell size={19}/>{notifications.filter(item => !item.read_at).length > 0 && <span className="notification-count">{notifications.filter(item => !item.read_at).length > 99 ? "99+" : notifications.filter(item => !item.read_at).length}</span>}</button>
           <button type="button" className={settingsOpen ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings"><Settings size={19}/></button>
         </nav>
       </header>
@@ -1144,8 +1218,8 @@ function App() {
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
       <section className="publish-modal auth-modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notifications-title" onClick={event => event.stopPropagation()}>
-        <div className="modal-head"><div><h2 id="notifications-title">Notifications</h2></div><button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div>
-        <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>When there’s activity on your account, such as updates about your published resources or creator activity, it will appear here.</p></div>
+        <div className="modal-head notification-modal-head"><div><h2 id="notifications-title">Notifications</h2><p>{notifications.filter(item => !item.read_at).length ? notifications.filter(item => !item.read_at).length + " unread" : "Your recent EduEarn activity"}</p></div><div className="notification-modal-actions">{notifications.some(item => !item.read_at) && <button type="button" className="text-btn" onClick={markAllNotificationsRead}>Mark all read</button>}<button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div></div>
+        {notificationsLoading ? <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>Loading notifications</h3><p>Checking your latest EduEarn activity…</p></div> : notifications.length ? <div className="notifications-list">{notifications.map(item => <button type="button" key={item.id} className={item.read_at ? "notification-item" : "notification-item unread"} onClick={() => openNotification(item)}><span className="notification-item-icon">{item.type === "resource_submitted" ? <ShieldCheck size={18}/> : item.type === "new_subscriber" ? <Users size={18}/> : <BookOpen size={18}/>}</span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read_at && <span className="notification-unread-dot" aria-label="Unread"/>}</button>)}</div> : <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>Updates about resource reviews and new subscribers will appear here.</p></div>}
       </section>
     </div>}
     {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal auth-modal creator-create-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">{isAxionAdmin ? "OFFICIAL CONTENT" : "CREATOR STUDIO"}</span><h2>{editingDraftId ? "Edit resource" : isAxionAdmin ? "Create official resource" : "Create new resource"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }} aria-label="Close"><X/></button></div><label>Title<input required minLength="3" maxLength="140" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Description<textarea required maxLength="1000" rows="4" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Explain what learners will find in this resource"/></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option><option value="link">Link</option><option value="other">Other</option></select></label><label>Category (optional)<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{!isAxionAdmin && <div className="creator-tier-notice"><strong>{myCreatorTier.name} creator tier · {profileStats.subscribers} subscribers</strong><p>{myCreatorTier.message}</p>{myCreatorTier.storage ? <p>EduEarn-hosted storage is unlocked for your account.</p> : <p>{Math.max(0, 100 - profileStats.subscribers)} more subscribers until hosted uploads unlock.</p>}</div> }<div className="creator-upload-choice"><label>Paste a resource link<input type="url" value={form.link} onChange={e => {setForm({...form,link:e.target.value});if(e.target.value)setSelectedFile(null);}} placeholder="Google Drive, OneDrive, Dropbox or another https:// link"/></label>{(isAxionAdmin || myCreatorTier.storage) ? <><span>OR</span><label>Add a file (PDF, PNG or JPEG · max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => {setSelectedFile(e.target.files?.[0] || null);if(e.target.files?.[0])setForm({...form,link:""});}}/></label></> : <p className="modal-disclaimer">EduEarn file uploads unlock at 100 subscribers. For now, share a cloud-drive link and check its viewer permissions.</p>}</div>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing file attached. Add a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected file: {selectedFile.name}</p>}<div className="creator-create-actions"><button className="secondary-btn" type="submit" value="draft" disabled={formBusy}>{formBusy ? "Saving…" : "Save as draft"}</button><button className="primary-btn" type="submit" value="publish" disabled={formBusy}>{formBusy ? "Publishing…" : isAxionAdmin ? "Publish now" : "Submit for review"} <ArrowRight size={16}/></button></div>{!isAxionAdmin && <p className="modal-disclaimer">Published resources are reviewed by a moderator before appearing in Discover and the Home feed.</p>}</form></div>}
