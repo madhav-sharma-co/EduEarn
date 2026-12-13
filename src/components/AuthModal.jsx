@@ -133,6 +133,11 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         if (error) throw error;
         setMessage("If an eligible EduEarn account matches that information, a password reset email has been sent.");
       } else if (mode === "recovery") {
+        const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser();
+        if (currentUserError) throw currentUserError;
+        if (currentUserData?.user?.id === "ea8e77b4-c56f-4432-9c7b-8351e0ddf8d4") {
+          throw new Error("The official administrator password is managed through authorised backend operations only.");
+        }
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         setMessage("Your password has been updated. You can now continue using EduEarn.");
