@@ -1934,3 +1934,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .axion-admin-action span{color:#aab7ca}
 :root[data-theme="dark"] .axion-admin-entitlements span{color:#d5dfed}
 @media(max-width:760px){.axion-admin-actions{grid-template-columns:1fr}.axion-admin-action{min-height:120px}.axion-admin-entitlements{grid-template-columns:1fr}}
+
+
+/* Signup account type and consent controls */
+.auth-account-type{margin:-5px 0 15px}
+.auth-account-type button{display:flex;align-items:center;justify-content:center;gap:8px}
+.auth-terms-check{margin:4px 0 8px}
+.auth-terms-check a{color:var(--accent,#4775b5);font-weight:750;text-decoration:underline;text-underline-offset:2px}
+:root[data-theme="dark"] .auth-terms-check a{color:#b9d7ff}
