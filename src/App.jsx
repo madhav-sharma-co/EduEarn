@@ -165,13 +165,18 @@ function App() {
       acc[row.resource_id] = (acc[row.resource_id] || 0) + 1;
       return acc;
     }, {});
+    const resourceIds = (data || []).map(row => row.id);
+    const { data: priceRows } = resourceIds.length
+      ? await supabase.from("resource_prices").select("resource_id,price_minor,currency,status").in("resource_id", resourceIds).eq("status", "active")
+      : { data: [] };
+    const pricesByResource = Object.fromEntries((priceRows || []).map(price => [price.resource_id, price]));
     const mapped = await Promise.all((data || []).map(async row => {
       let fileUrl = "";
       if (row.storage_path) {
         const { data: signed } = await supabase.storage.from("eduearn-private").createSignedUrl(row.storage_path, 3600);
         fileUrl = signed?.signedUrl || "";
       }
-      return { ...mapResource(row, counts[row.id] || 0), sourceUrl: safeExternalUrl(row.source_url) || fileUrl };
+      return { ...mapResource(row, counts[row.id] || 0), sourceUrl: safeExternalUrl(row.source_url) || fileUrl, paidPrice: pricesByResource[row.id] || null };
     }));
     setResources(mapped);
     setLoadingResources(false);
@@ -294,11 +299,15 @@ function App() {
     }
     const rows = resourcesResult.data || [];
     const ids = rows.map(row => row.id);
-    const likesResult = ids.length ? await supabase.from("resource_likes").select("resource_id").in("resource_id", ids) : { data: [] };
+    const [likesResult, pricesResult] = await Promise.all([
+      ids.length ? supabase.from("resource_likes").select("resource_id").in("resource_id", ids) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("resource_prices").select("resource_id,price_minor,currency,status").in("resource_id", ids).eq("status", "active") : Promise.resolve({ data: [] })
+    ]);
     const counts = (likesResult.data || []).reduce((acc, row) => {
       acc[row.resource_id] = (acc[row.resource_id] || 0) + 1;
       return acc;
     }, {});
+    const pricesByResource = Object.fromEntries((pricesResult.data || []).map(price => [price.resource_id, price]));
     setPublicCreator(profileResult.data);
     const creatorItems = await Promise.all(rows.map(async row => {
       let fileUrl = "";
@@ -306,7 +315,7 @@ function App() {
         const { data: signed } = await supabase.storage.from("eduearn-private").createSignedUrl(row.storage_path, 3600);
         fileUrl = signed?.signedUrl || "";
       }
-      return { ...mapResource(row, counts[row.id] || 0), sourceUrl: safeExternalUrl(row.source_url) || fileUrl };
+      return { ...mapResource(row, counts[row.id] || 0), sourceUrl: safeExternalUrl(row.source_url) || fileUrl, paidPrice: pricesByResource[row.id] || null };
     }));
     setCreatorResources(creatorItems);
     setCreatorSubscriberCount(subscriptionsResult.count || 0);
@@ -780,7 +789,21 @@ function App() {
         </nav>
       </header>
       <div className="page-content" aria-label={page + " page"}>
-        {page === "Discover" ? <section className="discover-page">
+        {page === "Resource" && resourceDetail ? <section className="resource-detail-page">
+          <button type="button" className="secondary-btn" onClick={() => setPage("Discover")}><ArrowRight size={15} style={{transform:"rotate(180deg)"}}/> Back to Discover</button>
+          <article className="resource-detail-card">
+            <div className={"resource-cover "+resourceDetail.color}><div className="cover-top"><span>{resourceDetail.type}</span></div><div className="cover-symbol">{resourceDetail.type === "Course" ? <GraduationCap/> : resourceDetail.type === "Video" ? <PlayCircle/> : <FileText/>}</div><span className="cover-category">{resourceDetail.category?.toUpperCase()}</span></div>
+            <div className="resource-info">
+              <div className="creator-line"><button type="button" className="creator-profile-link" onClick={() => resourceDetail.creatorId && openCreatorProfile(resourceDetail.creatorId)}><span className="creator-avatar">{resourceDetail.creator?.slice(0,1)}</span>{resourceDetail.creator}</button></div>
+              <h1>{resourceDetail.title}</h1><p>{resourceDetail.description}</p>
+              {resourceDetail.paidPrice ? <div className="paid-resource-checkout-notice">
+                <strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:resourceDetail.paidPrice.currency || "INR"}).format(Number(resourceDetail.paidPrice.price_minor)/100)}</strong>
+                <p>This is a paid resource. Secure checkout is not available yet, so no payment can be made and access cannot be purchased here.</p>
+                <button type="button" className="secondary-btn" disabled>Purchases coming later</button>
+              </div> : resourceDetail.sourceUrl ? <a className="primary-btn" href={resourceDetail.sourceUrl} target="_blank" rel="noopener noreferrer">Open learning resource <ArrowRight size={16}/></a> : <p className="creator-dashboard-empty">The creator has not added an accessible resource link.</p>}
+            </div>
+          </article>
+        </section> : page === "Discover" ? <section className="discover-page">
           <div className="discover-search-wrap">
             <Search size={19} aria-hidden="true"/>
             <input
@@ -1062,7 +1085,7 @@ function PageHeading({eyebrow,title,italic,description}) {
   return <section className="page-heading"><div className="eyebrow">{eyebrow}</div><h1>{title}<br/><em>{italic}</em></h1><p>{description}</p></section>;
 }
 function ResourceSection({items,saved,liked,onSave,onLike,onCreator,onOpen,onDiscover,title,subtitle,empty}) {
-  return <section className="resource-section"><div className="section-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{onDiscover && <button className="text-btn" onClick={onDiscover}>View all <ArrowRight size={15}/></button>}</div>{items.length ? <div className="resource-grid">{items.map(item => <article className="resource-card" key={item.id}><div className={"resource-cover "+item.color} style={item.thumbnail_url ? {backgroundImage:"url("+item.thumbnail_url+")",backgroundSize:"cover"} : undefined}><div className="cover-top"><span>{item.type}</span><button onClick={() => onSave(item.id)} aria-label={saved.includes(item.id) ? "Remove saved resource" : "Save resource"} className={saved.includes(item.id) ? "saved icon-btn" : "icon-btn"}><Bookmark size={17} fill={saved.includes(item.id) ? "currentColor" : "none"}/></button></div><div className="cover-symbol">{item.type === "Course" ? <GraduationCap/> : item.type === "Video" ? <PlayCircle/> : <FileText/>}</div><span className="cover-category">{item.category.toUpperCase()}</span></div><div className="resource-info"><div className="creator-line"><button type="button" className="creator-profile-link" onClick={() => item.creatorId && onCreator?.(item.creatorId)} disabled={!item.creatorId}><span className="creator-avatar">{item.creator.slice(0,1)}</span>{item.creator}</button><span className="resource-level">{item.level}</span></div><button type="button" className="resource-title-button" onClick={() => onOpen?.(item)}><h3>{item.title}</h3></button><p>{item.description}</p><div className="resource-bottom"><button type="button" className="resource-open-button" onClick={() => onOpen?.(item)}><Users size={14}/>{item.type} · View details</button><button onClick={() => onLike(item.id)} className={liked.includes(item.id) ? "liked like-btn" : "like-btn"} aria-label={liked.includes(item.id) ? "Unlike resource" : "Like resource"}><Heart size={15} fill={liked.includes(item.id) ? "currentColor" : "none"}/>{item.likes + (liked.includes(item.id) ? 0 : 0)}</button></div></div></article>)}</div> : <div className="empty-state"><Search size={24}/><strong>{empty || "No resources found."}</strong><span>Try changing your search or filters.</span></div>}</section>;
+  return <section className="resource-section"><div className="section-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{onDiscover && <button className="text-btn" onClick={onDiscover}>View all <ArrowRight size={15}/></button>}</div>{items.length ? <div className="resource-grid">{items.map(item => <article className="resource-card" key={item.id}><div className={"resource-cover "+item.color} style={item.thumbnail_url ? {backgroundImage:"url("+item.thumbnail_url+")",backgroundSize:"cover"} : undefined}><div className="cover-top"><span>{item.type}</span><button onClick={() => onSave(item.id)} aria-label={saved.includes(item.id) ? "Remove saved resource" : "Save resource"} className={saved.includes(item.id) ? "saved icon-btn" : "icon-btn"}><Bookmark size={17} fill={saved.includes(item.id) ? "currentColor" : "none"}/></button></div><div className="cover-symbol">{item.type === "Course" ? <GraduationCap/> : item.type === "Video" ? <PlayCircle/> : <FileText/>}</div><span className="cover-category">{item.category.toUpperCase()}</span></div><div className="resource-info"><div className="creator-line"><button type="button" className="creator-profile-link" onClick={() => item.creatorId && onCreator?.(item.creatorId)} disabled={!item.creatorId}><span className="creator-avatar">{item.creator.slice(0,1)}</span>{item.creator}</button><span className="resource-level">{item.level}</span></div>{item.paidPrice && <span className="paid-resource-price">{new Intl.NumberFormat("en-IN",{style:"currency",currency:item.paidPrice.currency || "INR"}).format(Number(item.paidPrice.price_minor)/100)} · Paid</span>}<button type="button" className="resource-title-button" onClick={() => onOpen?.(item)}><h3>{item.title}</h3></button><p>{item.description}</p><div className="resource-bottom"><button type="button" className="resource-open-button" onClick={() => onOpen?.(item)}><Users size={14}/>{item.type} · View details</button><button onClick={() => onLike(item.id)} className={liked.includes(item.id) ? "liked like-btn" : "like-btn"} aria-label={liked.includes(item.id) ? "Unlike resource" : "Like resource"}><Heart size={15} fill={liked.includes(item.id) ? "currentColor" : "none"}/>{item.likes + (liked.includes(item.id) ? 0 : 0)}</button></div></div></article>)}</div> : <div className="empty-state"><Search size={24}/><strong>{empty || "No resources found."}</strong><span>Try changing your search or filters.</span></div>}</section>;
 }
 
 export default App;
