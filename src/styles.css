@@ -1918,3 +1918,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .username-label{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;white-space:nowrap}
 .username-shield-icon{color:#64748b;flex:none;stroke-width:2.5}
 .username-verified-icon{color:#2388f5;fill:#2388f5;stroke:#fff;stroke-width:2.3;flex:none}
+
+
+/* Axion.co dedicated admin workspace */
+.axion-admin-pill{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #d8e4f4;border-radius:999px;background:#f1f6fd;color:#315f9e;font-size:12px;font-weight:800;white-space:nowrap}
+.axion-admin-inline-note{display:flex;align-items:center;gap:8px;margin:0 0 18px;padding:12px 14px;border:1px solid #dce7f4;border-radius:12px;background:#f4f8fd;color:#315f9e;font-size:13px;font-weight:650}
+.axion-admin-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.axion-admin-action{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:155px;padding:20px;border:1px solid var(--border-color,#e2e8f0);border-radius:16px;background:var(--surface,#fff);color:var(--text-primary,#20334f);text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.axion-admin-action:hover{transform:translateY(-2px);border-color:#9bb8dc;box-shadow:0 8px 22px rgba(40,70,110,.08)}
+.axion-admin-action>svg{color:#4775b5}.axion-admin-action strong{font-size:15px}.axion-admin-action span{color:var(--text-muted,#718198);font-size:12px;line-height:1.6}
+.axion-admin-entitlements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.axion-admin-entitlements span{display:flex;align-items:center;gap:9px;color:var(--text-primary,#31445f);font-size:13px}.axion-admin-entitlements svg{color:#2f8b62;flex:none}
+:root[data-theme="dark"] .axion-admin-pill,:root[data-theme="dark"] .axion-admin-inline-note{border-color:#38506e;background:#1b2b41;color:#c2d9fb}
+:root[data-theme="dark"] .axion-admin-action{background:#172438;border-color:#35445a;color:#edf3fb}
+:root[data-theme="dark"] .axion-admin-action span{color:#aab7ca}
+:root[data-theme="dark"] .axion-admin-entitlements span{color:#d5dfed}
+@media(max-width:760px){.axion-admin-actions{grid-template-columns:1fr}.axion-admin-action{min-height:120px}.axion-admin-entitlements{grid-template-columns:1fr}}
