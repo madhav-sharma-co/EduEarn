@@ -113,6 +113,7 @@ function App() {
   const [subscribedToCreator, setSubscribedToCreator] = useState(false);
   const [creatorLoading, setCreatorLoading] = useState(false);
   const [resourceDetail, setResourceDetail] = useState(null);
+  const [resourceDetailReturnPage, setResourceDetailReturnPage] = useState("Discover");
   const [form, setForm] = useState({ title: "", type: "notes", description: "", link: "", categoryId: "", storagePath: "" });
   const [selectedFile, setSelectedFile] = useState(null);
   const [session, setSession] = useState(null);
@@ -508,9 +509,10 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { if (id === "Create" && accountType !== "creator") { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator") { setNotice("Switch your profile to Creator to access the Creator dashboard."); setProfileEditOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
+    setResourceDetailReturnPage(page === "Resource" ? "Discover" : page);
     setResourceDetail(item);
     setPage("Resource");
     setMobileOpen(false);
@@ -790,7 +792,7 @@ function App() {
       </header>
       <div className="page-content" aria-label={page + " page"}>
         {page === "Resource" && resourceDetail ? <section className="resource-detail-page">
-          <button type="button" className="secondary-btn" onClick={() => setPage("Discover")}><ArrowRight size={15} style={{transform:"rotate(180deg)"}}/> Back to Discover</button>
+          <button type="button" className="secondary-btn" onClick={() => { setResourceDetail(null); setPage(resourceDetailReturnPage || "Discover"); }}><ArrowRight size={15} style={{transform:"rotate(180deg)"}}/> Back to Discover</button>
           <article className="resource-detail-card">
             <div className={"resource-cover "+resourceDetail.color}><div className="cover-top"><span>{resourceDetail.type}</span></div><div className="cover-symbol">{resourceDetail.type === "Course" ? <GraduationCap/> : resourceDetail.type === "Video" ? <PlayCircle/> : <FileText/>}</div><span className="cover-category">{resourceDetail.category?.toUpperCase()}</span></div>
             <div className="resource-info">
