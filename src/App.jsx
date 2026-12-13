@@ -22,6 +22,7 @@ const nav = [
   { id: "About", icon: Layers3 }
 ];
 const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "green" };
+const AXION_ADMIN_USER_ID = "ea8e77b4-c56f-4432-9c7b-8351e0ddf8d4";
 
 const homeSuggestions = [
   { kicker: "FOR LEARNERS", title: "Start learning with EduEarn", description: "Discover notes, courses, videos and useful study resources shared by the community.", cta: "Start learning", badge: "LEARN SOMETHING NEW", color: "blue", icon: GraduationCap, page: "Discover" },
@@ -138,6 +139,7 @@ function App() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const isAxionAdmin = session?.user?.id === AXION_ADMIN_USER_ID;
 
   useEffect(() => {
     if (!notice) return;
@@ -251,7 +253,7 @@ function App() {
 
   async function saveResourcePrice(resourceId) {
     if (!supabase || !session?.user) { setAuthOpen(true); return; }
-    if (profileStats.subscribers < 25) {
+    if (!isAxionAdmin && profileStats.subscribers < 25) {
       setNotice("Paid content unlocks at 25 subscribers.");
       return;
     }
@@ -416,7 +418,7 @@ function App() {
       contact_email: profileResult.data.contact_email || ""
     });
     if (profileResult.data) {
-      setAccountType(profileResult.data.account_type || "learner");
+      setAccountType(userId === AXION_ADMIN_USER_ID ? "creator" : (profileResult.data.account_type || "learner"));
       setShowContactEmail(!!profileResult.data.contact_email);
     }
     else if (profileResult.error) setNotice("We couldn't load your profile details.");
@@ -433,7 +435,7 @@ function App() {
     const username = profile.username.trim().replace(/^@/, "").toLowerCase();
     const displayName = profile.display_name.trim();
     const avatar = profile.avatar_url.trim() ? safeExternalUrl(profile.avatar_url.trim()) : null;
-    const isModeratorAccount = session.user.id === "ea8e77b4-c56f-4432-9c7b-8351e0ddf8d4";
+    const isModeratorAccount = session.user.id === AXION_ADMIN_USER_ID;
     if (!/^[a-z0-9_]{3,24}$/.test(username) && !(isModeratorAccount && username === "axion.co")) {
       setNotice(isModeratorAccount ? "Username must be 3–24 characters using letters, numbers or underscores, or the reserved Axion.co username." : "Username is required and must be 3–24 characters using letters, numbers or underscores.");
       return;
@@ -452,7 +454,7 @@ function App() {
       display_name: displayName,
       bio: profile.bio.trim(),
       avatar_url: avatar,
-      account_type: accountType,
+      account_type: isAxionAdmin ? "creator" : accountType,
       contact_email: showContactEmail ? (session.user.email || null) : null
     }).eq("id", session.user.id);
     setProfileBusy(false);
@@ -616,7 +618,7 @@ function App() {
     const publishNow = event.nativeEvent?.submitter?.value === "publish";
     event.preventDefault();
     if (!session?.user || !supabase) { setAuthOpen(true); return; }
-    if (selectedFile && profileStats.subscribers < 100) {
+    if (!isAxionAdmin && selectedFile && profileStats.subscribers < 100) {
       setNotice("EduEarn-hosted uploads unlock at 100 subscribers. Please use a Google Drive, OneDrive or Dropbox link for now.");
       return;
     }
@@ -669,7 +671,7 @@ function App() {
       }
     }
     if (!error && publishNow && resourceId) {
-      const reviewResult = await supabase.from("resources").update({ status: "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+      const reviewResult = await supabase.from("resources").update({ status: isAxionAdmin ? "published" : "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
       error = reviewResult.error;
     }
     if (!error && previousPath && (selectedFile || safeLink)) {
@@ -680,7 +682,7 @@ function App() {
       setNotice("EduEarn couldn't save this resource: " + (error?.message || "Unknown storage or database error") + ". Check that you're signed in and the file is PDF, PNG or JPEG under 10 MB.");
       return;
     }
-    setNotice(publishNow ? "Your resource was submitted for review. It will appear in Discover and Home after approval." : editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
+    setNotice(publishNow ? (isAxionAdmin ? "Published immediately. No moderation review was required." : "Your resource was submitted for review. It will appear in Discover and Home after approval.") : editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
     setShowPublish(false);
     setEditingDraftId(null);
     setSelectedFile(null);
@@ -833,7 +835,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator"), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ...(isAxionAdmin ? [{ id: "Admin", icon: ShieldCheck }] : [])].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderation" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -933,14 +935,15 @@ function App() {
           {query.trim() && discoverCreators.length === 0 && creatorProfileResults.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
           {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
         </section> : page === "Create" ? <section className="creator-dashboard">
-          <div className="creator-dashboard-heading"><div><h1>Creator dashboard</h1><p>Create, organize and publish learning resources.</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          <div className="creator-dashboard-heading"><div>{isAxionAdmin && <span className="eyebrow">AXION.CO · CREATOR PRO</span>}<h1>Creator dashboard</h1><p>{isAxionAdmin ? "Publish and manage official EduEarn resources. Your posts go live immediately." : "Create, organize and publish learning resources."}</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          {isAxionAdmin && <p className="axion-admin-inline-note"><ShieldCheck size={15}/> Official admin creator account · Direct publishing enabled · No review required</p>}
           <div className="creator-dashboard-stats">
             <div><span>Created drafts</span><strong>{drafts.filter(item => item.status === "draft" || item.status === "rejected").length}</strong></div>
             <div><span>In review</span><strong>{drafts.filter(item => item.status === "pending_review").length}</strong></div>
             <div><span>Published</span><strong>{myPublishedResources.length}</strong></div>
           </div>
           <section className="creator-dashboard-section creator-earnings-section">
-            <div className="creator-dashboard-section-head"><div><h2>Paid-content earnings</h2><p>Verified earnings from eligible paid resources.</p></div><span>{myCreatorTier.name} tier</span></div>
+            <div className="creator-dashboard-section-head"><div><h2>Paid-content earnings</h2><p>Verified earnings from eligible paid resources.</p></div><span>{isAxionAdmin ? "Creator Pro · Admin" : myCreatorTier.name + " tier"}</span></div>
             {earningsLoading ? <p className="creator-dashboard-empty">Loading earnings…</p> : creatorEarnings.length ? <div className="creator-dashboard-stats">
               {creatorEarnings.map(row => <div key={row.currency} className="creator-earnings-currency">
                 <div><span>Verified earnings · {row.currency}</span><strong>{(Number(row.verified_net_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
@@ -980,6 +983,18 @@ function App() {
                 <button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button>
               </article>;
             })}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
+          </section>
+        </section> : page === "Admin" && isAxionAdmin ? <section className="creator-dashboard axion-admin-dashboard">
+          <div className="creator-dashboard-heading"><div><span className="eyebrow">AXION.CO · OFFICIAL ADMIN</span><h1>Admin dashboard</h1><p>Platform administration and creator workspace for the official EduEarn account.</p></div><span className="axion-admin-pill"><ShieldCheck size={15}/> Full access</span></div>
+          <div className="creator-dashboard-stats"><div><span>Admin status</span><strong>Active</strong></div><div><span>Creator status</span><strong>Creator Pro</strong></div><div><span>Moderation queue</span><strong>{reviewQueue.length}</strong></div><div><span>Ad experience</span><strong>Ad-free</strong></div></div>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Admin workspace</h2><p>Quick access to the official account's work areas.</p></div></div><div className="axion-admin-actions">
+            <button type="button" className="axion-admin-action" onClick={() => go("Create")}><Plus size={20}/><strong>Creator dashboard</strong><span>Create, edit and publish resources directly without review.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => { setPage("Moderation"); loadModerationQueue(session?.user?.id); }}><ShieldCheck size={20}/><strong>Moderation centre</strong><span>Review and manage community submissions.</span></button>
+            <button type="button" className="axion-admin-action" onClick={() => go("Profile")}><UserRound size={20}/><strong>Official profile</strong><span>Manage the public @Axion.co creator profile.</span></button>
+          </div></section>
+          <section className="creator-dashboard-section"><div className="creator-dashboard-section-head"><div><h2>Account entitlements</h2><p>Privileges are tied to the official account ID, not its editable username.</p></div></div>
+            <div className="axion-admin-entitlements"><span><Check size={16}/> All Creator Pro features</span><span><Check size={16}/> Hosted file uploads</span><span><Check size={16}/> Paid-content tools without subscriber threshold</span><span><Check size={16}/> Direct publishing without moderation</span><span><Check size={16}/> Ad-free account experience</span><span><Check size={16}/> Moderator and admin dashboard</span></div>
+            <p className="creator-dashboard-empty">Ad placements and payment processing are not currently active on EduEarn. Admin entitlements are in place so this account remains excluded when ad features are introduced.</p>
           </section>
         </section> : page === "Moderation" && isModerator ? <section className="creator-dashboard moderation-dashboard">
           <div className="creator-dashboard-heading"><div><span className="eyebrow">EDUEARN TRUST & SAFETY</span><h1>Moderation dashboard</h1><p>Review creator submissions before they become visible to learners.</p></div><button className="secondary-btn" type="button" onClick={() => loadModerationQueue(session?.user?.id)}><ShieldCheck size={16}/> Refresh queue</button></div>
