@@ -25,9 +25,9 @@ const colorByType = { Course: "violet", Notes: "blue", PDF: "orange", Video: "gr
 const AXION_ADMIN_USER_ID = "ea8e77b4-c56f-4432-9c7b-8351e0ddf8d4";
 
 const homeSuggestions = [
-  { kicker: "FOR LEARNERS", title: "Start learning with EduEarn", description: "Discover notes, courses, videos and useful study resources shared by the community.", cta: "Start learning", badge: "LEARN SOMETHING NEW", color: "blue", icon: GraduationCap, page: "Discover" },
-  { kicker: "FOR CREATORS", title: "Create with EduEarn", description: "Turn what you know into helpful resources and share your knowledge with learners.", cta: "Create a resource", badge: "SHARE YOUR KNOWLEDGE", color: "violet", icon: Plus, page: "Create" },
-  { kicker: "GET TO KNOW US", title: "Explore EduEarn", description: "Discover the purpose behind EduEarn, our community, policies and support.", cta: "Explore EduEarn", badge: "WELCOME TO EDU EARN", color: "green", icon: Compass, page: "About" }
+  { kicker: "DISCOVER", title: "Find something worth learning", description: "Explore notes, courses, videos and practical resources shared by the EduEarn community.", cta: "Explore resources", badge: "LEARN SOMETHING NEW", color: "blue", icon: GraduationCap, page: "Discover" },
+  { kicker: "LEARN TOGETHER", title: "Discover helpful creators", description: "Find people sharing knowledge, follow their work and build your own learning routine.", cta: "Meet creators", badge: "GROW YOUR KNOWLEDGE", color: "violet", icon: Users, page: "Discover" },
+  { kicker: "YOUR LEARNING SPACE", title: "Keep your learning organised", description: "Save useful resources and return to the ideas you want to explore further.", cta: "Open your profile", badge: "MAKE LEARNING YOURS", color: "green", icon: Bookmark, page: "Profile" }
 ];
 
 function UsernameLabel({ username }) {
