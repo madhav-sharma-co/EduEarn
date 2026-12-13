@@ -1804,15 +1804,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 /* EduEarn creator subscription interaction */
 .creator-subscribe-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:0 18px;border:1px solid #4775b5;border-radius:12px;background:#4775b5;color:#fff;font:inherit;font-size:13px;font-weight:750;letter-spacing:.01em;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
 .creator-subscribe-btn:hover:not(:disabled){background:#37669f;border-color:#37669f;transform:translateY(-1px);box-shadow:0 5px 13px rgba(50,91,145,.18)}
-.creator-subscribe-btn.is-subscribed{background:#edf4ff;border-color:#c9daf2;color:#3769a8}
-.creator-subscribe-btn.is-subscribed:hover:not(:disabled){background:#fff1f0;border-color:#f0c9c5;color:#b34d48}
+.creator-subscribe-btn.is-subscribed{background:#e8e8e8;border-color:#d5d5d5;color:#424242}
+.creator-subscribe-btn.is-subscribed:hover:not(:disabled){background:#e8e8e8;border-color:#d5d5d5;color:#424242;transform:none;box-shadow:none}
 .creator-subscribe-btn:focus-visible{outline:3px solid rgba(71,117,181,.28);outline-offset:3px}
 .creator-subscribe-btn:disabled{opacity:.72;cursor:wait;transform:none;box-shadow:none}
-.creator-unsubscribe-label{display:none}
-.creator-subscribe-btn.is-subscribed:hover:not(:disabled) .creator-subscribe-label{display:none}
-.creator-subscribe-btn.is-subscribed:hover:not(:disabled) .creator-unsubscribe-label{display:inline}
 :root[data-theme="dark"] .creator-subscribe-btn{background:#4775b5;border-color:#628bc3;color:#fff}
 :root[data-theme="dark"] .creator-subscribe-btn:hover:not(:disabled){background:#5b88c3;border-color:#75a0d5}
-:root[data-theme="dark"] .creator-subscribe-btn.is-subscribed{background:#203a5a;border-color:#3b5e88;color:#c8ddfb}
-:root[data-theme="dark"] .creator-subscribe-btn.is-subscribed:hover:not(:disabled){background:#452b30;border-color:#79474b;color:#ffc2bd}
+:root[data-theme="dark"] .creator-subscribe-btn.is-subscribed{background:#3a3a3a;border-color:#505050;color:#ededed}
+:root[data-theme="dark"] .creator-subscribe-btn.is-subscribed:hover:not(:disabled){background:#3a3a3a;border-color:#505050;color:#ededed;transform:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.creator-subscribe-btn{transition:none}}
