@@ -944,8 +944,8 @@ function App() {
             <div><span>In review</span><strong>{drafts.filter(item => item.status === "pending_review").length}</strong></div>
             <div><span>Published</span><strong>{myPublishedResources.length}</strong></div>
           </div>
-          <section className="creator-dashboard-section creator-earnings-section">
-            <div className="creator-dashboard-section-head"><div><h2>Paid-content earnings</h2><p>Verified earnings from eligible paid resources.</p></div><span>{isAxionAdmin ? "Creator Pro · Admin" : myCreatorTier.name + " tier"}</span></div>
+          <section className="creator-dashboard-section creator-earnings-section" style={isAxionAdmin ? {display:"none"} : undefined}>
+            <div className="creator-dashboard-section-head"><div><h2>Paid-content earnings</h2><p>Verified earnings from eligible paid resources.</p></div><span>{isAxionAdmin ? "Administrator" : myCreatorTier.name + " tier"}</span></div>
             {earningsLoading ? <p className="creator-dashboard-empty">Loading earnings…</p> : creatorEarnings.length ? <div className="creator-dashboard-stats">
               {creatorEarnings.map(row => <div key={row.currency} className="creator-earnings-currency">
                 <div><span>Verified earnings · {row.currency}</span><strong>{(Number(row.verified_net_minor || 0) / 100).toLocaleString("en-IN", { style: "currency", currency: row.currency })}</strong><small>{row.verified_event_count} verified events</small></div>
