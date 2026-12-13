@@ -921,7 +921,7 @@ function App() {
 
     <main className="main-area">
       <header className="topbar">
-        <button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 1050) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button>
+        <button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 760) setSidebarCollapsed(value => !value); else setMobileOpen(true); }} aria-label="Toggle navigation menu"><Menu size={21}/></button>
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
