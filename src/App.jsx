@@ -1101,7 +1101,7 @@ function App() {
             <div className="home-featured-dots" aria-label="Choose a suggestion">{homeSuggestions.map((item,index) => <button key={item.page} type="button" className={index === activeSlide ? "active" : ""} onClick={() => setActiveSlide(index)} aria-label={"Show " + item.title}/>)}</div>
           </section>
           <ResourceSection title="Explore learning resources" subtitle="" items={visibleHomeResources} saved={saved} liked={liked} onSave={toggleSaved} onLike={toggleLiked} onCreator={openCreatorProfile} onOpen={openResourceDetail} onDiscover={() => go("Discover")} empty="New learning resources will appear here as creators publish them."/>
-        </section> : <PublicInfoPage/>
+        </section> : <PublicInfoPage/>}
       </div>
       {profileEditOpen && <div className="modal-backdrop" onClick={() => setProfileEditOpen(false)}>
         <form className="publish-modal auth-modal profile-edit-modal" onSubmit={async event => { await saveProfile(event); }} onClick={event => event.stopPropagation()}>
