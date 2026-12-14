@@ -140,10 +140,7 @@ function App() {
   const [authMode, setAuthMode] = useState("signup");
   const [profileSection, setProfileSection] = useState("Profile");
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem("eduearn-theme") === "dark"; } catch { return false; } });
-  const [passwordForm, setPasswordForm] = useState({ next: "", confirm: "" });
   const [passwordBusy, setPasswordBusy] = useState(false);
-  const [passwordReauthSent, setPasswordReauthSent] = useState(false);
-  const [passwordNonce, setPasswordNonce] = useState("");
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteEmailLinkSent, setDeleteEmailLinkSent] = useState(false);
