@@ -682,9 +682,6 @@ function App() {
       setDeleteEmailVerified(true);
       setDeleteEmailLinkSent(true);
       setDeleteConfirmed(false);
-      setSettingsOpen(true);
-      window.history.replaceState({}, "", "/");
-      setNotice("Your email link was verified. Review the warning and confirm only if you want to permanently delete this account.");
     }
   }, [session?.user?.id]);
 
@@ -932,8 +929,7 @@ function App() {
   }
 
 
-  async function changePassword(event) {
-    event.preventDefault();
+  async function requestPasswordResetLink() {
     if (isAxionAdmin) {
       setNotice("Password changes are unavailable here.");
       return;
@@ -942,37 +938,16 @@ function App() {
       setNotice("Please sign in again before changing your password.");
       return;
     }
-    if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) {
-      setNotice(passwordForm.next.length < 8 ? "Your new password must be at least 8 characters long." : "The new password and confirmation do not match.");
-      return;
-    }
     setPasswordBusy(true);
-    if (!passwordReauthSent) {
-      const { error } = await supabase.auth.reauthenticate();
-      setPasswordBusy(false);
-      if (error) {
-        setNotice(error.message || "We couldn't send the verification email. Please try again.");
-        return;
-      }
-      setPasswordReauthSent(true);
-      setNotice("A verification code has been sent to your email. Enter it below to confirm the password change.");
-      return;
-    }
-    if (!passwordNonce.trim()) {
-      setPasswordBusy(false);
-      setNotice("Enter the verification code sent to your email.");
-      return;
-    }
-    const { error } = await supabase.auth.updateUser({ email: session.user.email, password: passwordForm.next, nonce: passwordNonce.trim() });
+    const { error } = await supabase.auth.resetPasswordForEmail(session.user.email, {
+      redirectTo: window.location.origin + "/?auth=recovery&source=settings"
+    });
     setPasswordBusy(false);
     if (error) {
-      setNotice(error.message || "The verification code is invalid or expired. Request a new one.");
+      setNotice(error.message || "We couldn't send the password reset link.");
       return;
     }
-    setPasswordForm({ next: "", confirm: "" });
-    setPasswordNonce("");
-    setPasswordReauthSent(false);
-    setNotice("Your password has been changed successfully.");
+    setNotice("A password reset link has been sent to your account email. Open it to choose a new password.");
   }
 
   async function requestAccountDeletionLink() {
@@ -1051,6 +1026,26 @@ function App() {
 
   const currentPath = window.location.pathname;
   const isEmailConfirmRoute = currentPath === "/auth/confirm" || new URLSearchParams(window.location.search).get("auth") === "confirm";
+  const authQuery = new URLSearchParams(window.location.search);
+  const isPasswordRecoveryRoute = authQuery.get("auth") === "recovery";
+  const isAccountDeletionRoute = authQuery.get("auth") === "delete-confirm";
+  if (isPasswordRecoveryRoute) return <AuthModal
+    initialMode="recovery"
+    onClose={() => { window.history.replaceState({}, "", "/"); }}
+    onSignedIn={nextSession => setSession(nextSession)}
+  />;
+  if (isAccountDeletionRoute) return <main className="verification-page">
+    <section className="verification-card">
+      <div className={deleteEmailVerified ? "verification-icon success" : "verification-icon"}>{deleteEmailVerified ? <ShieldCheck size={34}/> : <Mail size={34}/>}</div>
+      <p className="eyebrow">EDUEARN ACCOUNT SECURITY</p>
+      <h1>{deleteEmailVerified ? "Confirm account deletion" : "Verifying your email link"}</h1>
+      <p>{deleteEmailVerified ? "Your email has been verified. Deleting your account permanently removes your profile and associated account data, subject to applicable retention requirements." : "Please wait while EduEarn verifies the secure deletion link. If this page does not update, the link may have expired or already been used."}</p>
+      {deleteEmailVerified ? <>
+        <label className="settings-confirm-check"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/><span>I understand this action is permanent and want to delete my EduEarn account.</span></label>
+        <button className="settings-delete-btn" type="button" onClick={deleteAccount} disabled={deleteBusy || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
+      </> : <a href="/" className="verification-home">Return to EduEarn</a>}
+    </section>
+  </main>;
   if (isEmailConfirmRoute) return <AuthModal
     initialMode={emailVerified && session?.user ? "complete-signup" : "signup"}
     onClose={() => {}}
@@ -1354,14 +1349,10 @@ function App() {
         <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
         {!isAxionAdmin && <div className="settings-group settings-security-group">
           <h3>Change password</h3>
-          <p>Verify your email before changing your password. A one-time verification code will be sent to your account email.</p>
-          <form className="settings-form" onSubmit={changePassword}>
-            <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.next} onChange={event => setPasswordForm(current => ({...current,next:event.target.value}))} placeholder="Enter new password"/></label>
-            <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirm} onChange={event => setPasswordForm(current => ({...current,confirm:event.target.value}))} placeholder="Confirm new password"/></label>
-            {passwordReauthSent && <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" required value={passwordNonce} onChange={event => setPasswordNonce(event.target.value)} placeholder="Enter the code from your email"/></label>}
-            <button className="primary-btn full-btn" type="submit" disabled={passwordBusy}>{passwordBusy ? "Please wait…" : passwordReauthSent ? "Verify & update password" : "Send email verification"} <ArrowRight size={16}/></button>
-            {passwordReauthSent && <button className="text-btn" type="button" onClick={() => { setPasswordNonce(""); setPasswordReauthSent(false); }}>Send a new verification code</button>}
-          </form>
+          <p>We'll send a secure password reset link to your account email. Open it to set and confirm your new password.</p>
+          <div className="settings-form">
+            <button className="primary-btn" type="button" onClick={requestPasswordResetLink} disabled={passwordBusy}>{passwordBusy ? "Sending secure link…" : "Email me a password reset link"} <Mail size={16}/></button>
+          </div>
         </div>}
 {!isAxionAdmin && <div className="settings-group settings-danger-group">
           <h3>Delete account</h3>
