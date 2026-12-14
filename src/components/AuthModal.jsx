@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Lock, UserRound, AtSign, Mail, ArrowRight, BookOpen } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
@@ -22,6 +22,8 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [confirmationPending, setConfirmationPending] = useState(false);
+
+  useEffect(() => { setMode(initialMode); }, [initialMode]);
 
   const isAdminIdentifier = identifier.trim().replace(/^@/, "").toLowerCase() === RESERVED_ADMIN_USERNAME;
 
