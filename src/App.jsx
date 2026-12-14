@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, BookOpen, Bookmark, Check, Compass, FileText,
   GraduationCap, Heart, Home, Layers3, Menu, PlayCircle, Plus, Search,
-  ShieldCheck, BadgeCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut, Bell
+  ShieldCheck, BadgeCheck, Sparkles, UploadCloud, UserRound, Users, X, Pencil, Trash2, Settings, Mail, ChevronLeft, ChevronRight, LogOut, Bell, PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 import AuthModal from "./components/AuthModal.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
@@ -1071,13 +1071,13 @@ function App() {
     <a className="skip-to-content" href="#main-content">Skip to main content</a>
     <aside id="sidebar-navigation" className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{[...nav.slice(0,2), ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : []), ...nav.slice(2)].filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin).concat(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []).map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.slice(0,2), ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : []), ...nav.slice(2)].filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin).concat(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []).map(({id, icon: Icon}) => <button key={id} title={id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id} aria-label={id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
     <main className="main-area">
       <header className="topbar">
-        <button type="button" className="topbar-menu icon-btn" onClick={() => { setMobileOpen(false); setSidebarCollapsed(value => !value); }} aria-label={sidebarCollapsed ? "Expand navigation menu" : "Collapse navigation menu"} aria-controls="sidebar-navigation" aria-expanded={!sidebarCollapsed}><Menu size={21}/></button>
+        <button type="button" className="topbar-menu icon-btn" onClick={() => { setMobileOpen(false); setSidebarCollapsed(value => !value); }} aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"} aria-controls="sidebar-navigation" aria-expanded={!sidebarCollapsed}>{sidebarCollapsed ? <PanelLeftOpen size={20}/> : <PanelLeftClose size={20}/>}</button>
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active notification-trigger" : "topbar-icon icon-btn notification-trigger"} onClick={() => { setNotificationsOpen(true); loadNotifications(session?.user?.id); }} aria-label="Notifications" title="Notifications"><Bell size={19}/>{notifications.filter(item => !item.read_at).length > 0 && <span className="notification-count">{notifications.filter(item => !item.read_at).length > 99 ? "99+" : notifications.filter(item => !item.read_at).length}</span>}</button>
