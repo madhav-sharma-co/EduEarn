@@ -994,6 +994,7 @@ function App() {
     setDeleteEmailVerified(false);
     setDeleteChallengeId("");
     setDeleteEmailLinkSent(false);
+    window.history.replaceState({}, "", "/");
     setSettingsOpen(false);
     loadProfileData(null);
     go("Home");
@@ -1028,7 +1029,7 @@ function App() {
   const isAccountDeletionRoute = authQuery.get("auth") === "delete-confirm";
   if (isPasswordRecoveryRoute) return <AuthModal
     initialMode="recovery"
-    onClose={() => { window.history.replaceState({}, "", "/"); }}
+    onClose={() => { window.location.replace("/"); }}
     onSignedIn={nextSession => setSession(nextSession)}
   />;
   if (isAccountDeletionRoute) return <main className="verification-page">
