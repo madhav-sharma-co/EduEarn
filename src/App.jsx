@@ -1051,17 +1051,20 @@ function App() {
 
   const currentPath = window.location.pathname;
   const isEmailConfirmRoute = currentPath === "/auth/confirm" || new URLSearchParams(window.location.search).get("auth") === "confirm";
-  if (isEmailConfirmRoute) return <main className="verification-page">
-    <div className="verification-card">
-      <div className={emailVerified ? "verification-icon success" : "verification-icon"}>{emailVerified ? <Check size={34}/> : <Mail size={34}/>}</div>
-      <p className="eyebrow">EDUEARN ACCOUNT SECURITY</p>
-      <h1>{emailVerified ? "You're verified!" : "Confirming your email"}</h1>
-      <p>{emailVerified ? "Your email address has been verified successfully. Your EduEarn account is ready." : "If you just clicked your verification email, please wait a moment while we confirm your account. If this page remains unchanged, the link may have expired or already been used."}</p>
-      {emailVerified ? <button className="primary-btn" type="button" onClick={async () => { if (supabase && session?.user) await supabase.auth.signOut(); setSession(null); setAuthMode("login"); setAuthOpen(true); window.history.replaceState({}, "", "/"); }}>Login to your account <ArrowRight size={17}/></button> : <button className="secondary-btn" type="button" onClick={() => { setAuthMode("signup"); setAuthOpen(true); }}>Back to EduEarn</button>}
-      <a href="/" className="verification-home">Visit EduEarn</a>
-    </div>
-    {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }}/>}
-  </main>;
+  if (isEmailConfirmRoute) return <AuthModal
+    initialMode={emailVerified && session?.user ? "complete-signup" : "signup"}
+    onClose={() => {}}
+    onSignedIn={nextSession => {
+      setSession(nextSession);
+      setEmailVerified(false);
+      window.history.replaceState({}, "", "/");
+      loadPersonalActivity(nextSession?.user?.id);
+      loadCreatorDrafts(nextSession?.user?.id);
+      loadModerationQueue(nextSession?.user?.id);
+      loadProfileData(nextSession?.user?.id);
+      go("Profile");
+    }}
+  />;
   const publicInfoMatch = currentPath.match(/^\/(about|privacy|terms|contact|help)\/?$/);
   if (publicInfoMatch) return <PublicInfoPage activeSection={publicInfoMatch[1]} onAuth={mode => { setAuthMode(mode); setAuthOpen(true); }} authOpen={authOpen} authMode={authMode} onCloseAuth={() => setAuthOpen(false)} onSignedIn={nextSession => { setSession(nextSession); loadPersonalActivity(nextSession?.user?.id); loadCreatorDrafts(nextSession?.user?.id); loadModerationQueue(nextSession?.user?.id); loadProfileData(nextSession?.user?.id); }} />;
   if (currentPath !== "/") return <NotFoundPage />;
