@@ -217,7 +217,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       </>}
       {mode === "login" && <>
         <label>Username or email<div className="auth-input"><AtSign size={16}/><input required autoCapitalize="none" autoComplete="username" value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder="@username or you@example.com"/></div></label>
-        <label>Password<div className="auth-input"><Lock size={16}/><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password"/></div></label>
+        <label>Password<div className="auth-input"><Lock size={16}/><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password"/></div></label>
       </>}
       {mode === "forgot" && <label>Username or email<div className="auth-input"><AtSign size={16}/><input required autoCapitalize="none" autoComplete="username" value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder="@username or you@example.com"/></div></label>}
       {mode === "recovery" && <>
@@ -227,10 +227,11 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       {message && <p className="auth-message" role="status">{message}</p>}
       {confirmationPending && <button className="secondary-btn full-btn" type="button" onClick={resendConfirmation} disabled={busy || !email.trim()}>Resend confirmation email</button>}
       {mode === "login" && !isAdminIdentifier && <button className="text-btn" type="button" onClick={() => { setMode("forgot"); setMessage(""); setIdentifier(""); setPassword(""); }}>Forgot password?</button>}
+      {mode === "signup" && !termsAccepted && <p className="auth-field-hint auth-submit-hint">Accept the Terms of Service and Privacy Policy to enable account creation.</p>}
       <button className="primary-btn full-btn" type="submit" disabled={busy || (mode === "signup" && !termsAccepted)}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : mode === "login" ? "Log in" : mode === "forgot" ? "Send reset link" : "Update password"} <ArrowRight size={16}/></button>
       {(mode === "forgot" || mode === "recovery") && <p className="auth-switch"><button type="button" onClick={() => { setMode("login"); setMessage(""); setPassword(""); setConfirmPassword(""); }}>Back to login</button></p>}
       {(mode === "signup" || mode === "login") && <p className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to EduEarn?"} <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); setConfirmationPending(false); setIdentifier(""); }}>{mode === "signup" ? "Log in" : "Sign up"}</button></p>}
-      <p className="modal-disclaimer">Keep your password private. EduEarn will never ask you to share it.</p>
+      {(mode === "login" || mode === "signup") && <p className="modal-disclaimer">Keep your password private. EduEarn will never ask you to share it.</p>}
     </form>
   </div>;
 }
