@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
     const claims = readJwtPayload(token);
     const authTime = Number(claims?.auth_time || 0);
     const amr = Array.isArray(claims?.amr) ? claims.amr as Array<Record<string, unknown>> : [];
-    const usedEmailOtp = amr.some(item => item?.method === "otp" && Number(item?.timestamp || 0) >= authTime);
+    const usedEmailOtp = amr.some(item => item?.method === "otp");
     if (!authTime || !usedEmailOtp || Date.now() / 1000 - authTime > 5 * 60) {
       return json({ error: "Open the secure deletion link sent to your email, then confirm deletion within five minutes." }, 403);
     }
