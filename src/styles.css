@@ -2079,3 +2079,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .public-nav-toggle{background:#1c2635;border-color:#3a475b;color:#e8edf6}
 :root[data-theme="dark"] .public-mobile-menu{background:#1c2635;border-color:#3a475b}
 :root[data-theme="dark"] .public-mobile-menu a{background:#283447;color:#e8edf6}
+
+
+/* Desktop sidebar collapse must also release its flex-layout space. */
+@media (min-width: 761px) {
+  .app-shell.sidebar-collapsed > .sidebar {
+    width: 0;
+    min-width: 0;
+    flex: 0 0 0;
+    padding-left: 0;
+    padding-right: 0;
+    overflow: hidden;
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+  .app-shell.sidebar-collapsed > .main-area {
+    width: 100%;
+    min-width: 0;
+  }
+}
