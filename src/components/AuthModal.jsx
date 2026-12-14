@@ -9,7 +9,7 @@ const PRIVACY_VERSION = "2026-12-13";
 const EMAIL_CONFIRM_REDIRECT = "https://eduearn-app.vercel.app/?auth=confirm";
 const PASSWORD_RESET_REDIRECT = "https://eduearn-app.vercel.app/?auth=recovery";
 
-export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" }) {
+export default function AuthModal({ onClose, onSignedIn, initialMode = "signup", pageMode = false }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -118,7 +118,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
         const { data: existing, error: lookupError } = await supabase
           .from("profiles")
           .select("id")
-          .eq("username", normalizedUsername)
+          .ilike("username", normalizedUsername)
           .maybeSingle();
         if (lookupError) throw lookupError;
         if (existing && existing.id !== current.user.id) {
@@ -211,11 +211,11 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
     }
   }
 
-  return <div className="modal-backdrop" onClick={onClose}>
+  return <div className={pageMode ? "auth-flow-page" : "modal-backdrop"} onClick={pageMode ? undefined : onClose}>
     <form className="publish-modal auth-modal" onSubmit={submit} onClick={event => event.stopPropagation()}>
       <div className="modal-head">
         <div><span className="eyebrow">YOUR EDU EARN ACCOUNT</span><h2>{mode === "signup" ? "Sign up with email" : mode === "complete-signup" ? "Complete your account" : mode === "forgot" ? "Reset your password" : mode === "recovery" ? "Choose a new password" : "Welcome back"}</h2></div>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X /></button>
+        {!pageMode && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X /></button>}
       </div>
       <p className="auth-intro">One account to learn, create and grow.</p>
       {mode === "signup" && <>
