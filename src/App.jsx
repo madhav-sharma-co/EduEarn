@@ -1029,6 +1029,7 @@ function App() {
   const isAccountDeletionRoute = authQuery.get("auth") === "delete-confirm";
   if (isPasswordRecoveryRoute) return <AuthModal
     initialMode="recovery"
+    pageMode
     onClose={() => { window.location.replace("/"); }}
     onSignedIn={nextSession => setSession(nextSession)}
   />;
@@ -1045,6 +1046,7 @@ function App() {
     </section>
   </main>;
   if (isEmailConfirmRoute) return <AuthModal
+    pageMode
     initialMode={emailVerified && session?.user ? "complete-signup" : "signup"}
     onClose={() => {}}
     onSignedIn={nextSession => {
