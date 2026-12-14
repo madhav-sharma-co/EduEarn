@@ -1070,7 +1070,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <a className="skip-to-content" href="#main-content">Skip to main content</a>
     <aside id="sidebar-navigation" className={mobileOpen ? "sidebar open" : "sidebar"}>
-      <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div></div>
       <nav>{[...nav.slice(0,2), ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : []), ...nav.slice(2)].filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin).concat(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []).map(({id, icon: Icon}) => <button key={id} title={id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id} aria-label={id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
