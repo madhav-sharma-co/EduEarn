@@ -963,7 +963,7 @@ function App() {
       setNotice("Enter the verification code sent to your email.");
       return;
     }
-    const { error } = await supabase.auth.updateUser({ password: passwordForm.next, nonce: passwordNonce.trim() });
+    const { error } = await supabase.auth.updateUser({ email: session.user.email, password: passwordForm.next, nonce: passwordNonce.trim() });
     setPasswordBusy(false);
     if (error) {
       setNotice(error.message || "The verification code is invalid or expired. Request a new one.");
