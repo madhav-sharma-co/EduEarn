@@ -60,7 +60,7 @@ These items are intentionally not represented as completed:
 
 1. **Real-device QA:** test current layouts and key journeys on physical phones and tablets, including narrow screens, keyboard behavior and file selection.
 2. **End-to-end account testing:** verify signup confirmation, username/email login, password reset and account deletion with controlled test accounts. Email delivery and redirect behavior depend on the live Supabase Auth configuration.
-3. **Moderation operations:** ensure the authorised first moderator is provisioned and test creator/moderator separation with separate accounts.
+3. **Moderation operations:** the official Axion admin already has a moderator membership. Still test the review journey with separate creator and moderator accounts before a wider launch.
 4. **Content safety:** add malware scanning, user reporting and a documented response process before accepting broad public uploads.
 5. **Accessibility:** run keyboard-only, screen-reader, contrast and reduced-motion checks.
 6. **Legal review:** the on-site Terms and Privacy text is a plain-language draft, not legal advice or a reviewed legal agreement. Obtain appropriate parent/guardian and qualified legal review before relying on it commercially or enabling monetisation.
