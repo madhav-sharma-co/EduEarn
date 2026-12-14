@@ -1077,7 +1077,7 @@ function App() {
 
     <main className="main-area">
       <header className="topbar">
-        <button type="button" className="topbar-menu icon-btn" onClick={() => { if (window.matchMedia("(min-width: 761px)").matches) { setMobileOpen(false); setSidebarCollapsed(value => !value); } else { setSidebarCollapsed(false); setMobileOpen(value => !value); } }} aria-label="Toggle navigation menu" aria-controls="sidebar-navigation" aria-expanded={window.matchMedia("(min-width: 761px)").matches ? !sidebarCollapsed : mobileOpen}><Menu size={21}/></button>
+        <button type="button" className="topbar-menu icon-btn" onClick={() => { setMobileOpen(false); setSidebarCollapsed(value => !value); }} aria-label={sidebarCollapsed ? "Expand navigation menu" : "Collapse navigation menu"} aria-controls="sidebar-navigation" aria-expanded={!sidebarCollapsed}><Menu size={21}/></button>
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={notificationsOpen ? "topbar-icon icon-btn active notification-trigger" : "topbar-icon icon-btn notification-trigger"} onClick={() => { setNotificationsOpen(true); loadNotifications(session?.user?.id); }} aria-label="Notifications" title="Notifications"><Bell size={19}/>{notifications.filter(item => !item.read_at).length > 0 && <span className="notification-count">{notifications.filter(item => !item.read_at).length > 99 ? "99+" : notifications.filter(item => !item.read_at).length}</span>}</button>
@@ -1331,6 +1331,15 @@ function App() {
         </form>
       </div>}
     </main>
+    <nav className="mobile-bottom-nav" aria-label="Primary navigation">
+      {[
+        { id: "Home", icon: Home },
+        { id: "Discover", icon: Compass },
+        ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : (accountType === "creator" || isAxionAdmin ? [{ id: "Create", icon: Plus }] : [])),
+        { id: "Profile", icon: UserRound },
+        ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : [{ id: "About", icon: Layers3 }])
+      ].map(({id, icon: Icon}) => <button key={id} type="button" className={page === id ? "mobile-bottom-item active" : "mobile-bottom-item"} aria-current={page === id ? "page" : undefined} onClick={() => { if (id === "Moderation") { setPage("Moderation"); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={20}/><span>{id === "Create" ? "Studio" : id === "My Learning" ? "Learning" : id === "Moderation" ? "Review" : id}</span></button>)}
+    </nav>
     {settingsOpen && <div className="modal-backdrop" onClick={() => setSettingsOpen(false)}>
       <section className="publish-modal auth-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}>
         <div className="modal-head"><div><h2 id="settings-title">Settings</h2></div><button type="button" className="icon-btn" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X/></button></div>
