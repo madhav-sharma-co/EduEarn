@@ -972,14 +972,25 @@ function App() {
     event.preventDefault();
     if (!supabase || !session?.user || !deleteConfirmed || !deleteEmailVerified || !deleteChallengeId) return;
     setDeleteBusy(true);
-    const { error } = await supabase.functions.invoke("delete-account", {
+    const { data, error } = await supabase.functions.invoke("delete-account", {
       body: { challenge_id: deleteChallengeId }
     });
-    setDeleteBusy(false);
-    if (error) {
-      setNotice(error.message || "Your email verification may have expired. Request a new deletion link and try again.");
+    if (error || data?.success !== true) {
+      let detail = "";
+      try {
+        const response = error?.context;
+        if (response && typeof response.json === "function") {
+          const payload = await response.json();
+          detail = payload?.error || "";
+        }
+      } catch {}
+      setDeleteBusy(false);
+      setNotice(detail || error?.message || "The account was not deleted. Request a fresh email link and try again.");
       return;
     }
+
+    // The server has confirmed permanent Auth-user deletion. Clear the local
+    // browser session and reload so no stale React/session state can remain.
     await supabase.auth.signOut({ scope: "local" });
     setSession(null);
     setSaved([]);
@@ -991,11 +1002,9 @@ function App() {
     setDeleteEmailVerified(false);
     setDeleteChallengeId("");
     setDeleteEmailLinkSent(false);
-    window.history.replaceState({}, "", "/");
     setSettingsOpen(false);
-    loadProfileData(null);
-    go("Home");
-    setNotice("Your EduEarn account has been permanently deleted.");
+    setDeleteBusy(false);
+    window.location.replace("/");
   }
 
   async function signOut() {
