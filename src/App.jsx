@@ -646,6 +646,16 @@ function App() {
     loadResources();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if ((window.location.pathname === "/auth/confirm" || new URLSearchParams(window.location.search).get("auth") === "confirm") && (_event === "SIGNED_IN" || window.location.hash.includes("type=signup"))) setEmailVerified(true);
+      const authParams = new URLSearchParams(window.location.search);
+      if (_event === "SIGNED_IN" && authParams.get("auth") === "delete-confirm" && authParams.get("challenge") && nextSession?.user?.id) {
+        setDeleteChallengeId(authParams.get("challenge"));
+        setDeleteEmailVerified(true);
+        setDeleteEmailLinkSent(true);
+        setDeleteConfirmed(false);
+        setSettingsOpen(true);
+        window.history.replaceState({}, "", "/");
+        setNotice("Your email link was verified. Review the warning and confirm only if you want to permanently delete this account.");
+      }
       if (_event === "PASSWORD_RECOVERY") {
         setAuthMode("recovery");
         setAuthOpen(true);
