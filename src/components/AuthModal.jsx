@@ -37,16 +37,17 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
     const normalizedIdentifier = identifier.trim().replace(/^@/, "").toLowerCase();
 
     if (mode === "signup") {
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        setMessage("Enter a valid email address.");
+        return;
+      }
+    } else if (mode === "complete-signup") {
       if (!displayName.trim() || displayName.trim().length > 60) {
         setMessage("Enter your name (up to 60 characters).");
         return;
       }
       if (!USERNAME_PATTERN.test(normalizedUsername)) {
         setMessage("Username must be 3–24 characters using lowercase letters, numbers or underscores.");
-        return;
-      }
-      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-        setMessage("Enter a valid email address.");
         return;
       }
       if (!termsAccepted) {
@@ -92,40 +93,53 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
     setMessage("");
     try {
       if (mode === "signup") {
+        const randomBytes = crypto.getRandomValues(new Uint8Array(48));
+        const temporaryPassword = Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password: temporaryPassword,
+          options: { emailRedirectTo: EMAIL_CONFIRM_REDIRECT }
+        });
+        if (error) throw error;
+        if (data.session) {
+          await supabase.auth.signOut({ scope: "local" });
+          throw new Error("Email confirmation is required before you can complete registration. Please check your inbox.");
+        }
+        setConfirmationPending(true);
+        setMessage("Your signup link is on its way. Open it on this device to finish creating your EduEarn account.");
+      } else if (mode === "complete-signup") {
+        const { data: current, error: currentError } = await supabase.auth.getUser();
+        if (currentError) throw currentError;
+        if (!current?.user?.email_confirmed_at) {
+          throw new Error("Open a valid signup link from your email before completing registration.");
+        }
         const { data: existing, error: lookupError } = await supabase
           .from("profiles")
           .select("id")
           .eq("username", normalizedUsername)
           .maybeSingle();
         if (lookupError) throw lookupError;
-        if (existing) {
+        if (existing && existing.id !== current.user.id) {
           setMessage("That username is already taken. Please choose another.");
           return;
         }
-
-        const { data, error } = await supabase.auth.signUp({
-          email: normalizedEmail,
+        const { error } = await supabase.auth.updateUser({
           password,
-          options: {
-            emailRedirectTo: EMAIL_CONFIRM_REDIRECT,
-            data: {
-              display_name: displayName.trim(),
-              username: normalizedUsername,
-              account_type: accountType,
-              terms_accepted: true,
-              terms_version: TERMS_VERSION,
-              privacy_version: PRIVACY_VERSION
-            }
+          data: {
+            display_name: displayName.trim(),
+            username: normalizedUsername,
+            account_type: accountType,
+            terms_accepted: true,
+            terms_version: TERMS_VERSION,
+            privacy_version: PRIVACY_VERSION
           }
         });
         if (error) throw error;
-        if (data.session) {
-          onSignedIn?.(data.session);
-          onClose();
-        } else {
-          setConfirmationPending(true);
-          setMessage("Signup request received! Your EduEarn profile will be created only after you open the email confirmation link. Check your inbox for the verification email.");
-        }
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !sessionData.session) throw sessionError || new Error("Your account was created, but we couldn't load your session. Please log in.");
+        window.history.replaceState({}, "", "/");
+        onSignedIn?.(sessionData.session);
+        onClose?.();
       } else if (mode === "forgot") {
         const { error } = await supabase.functions.invoke("request-password-reset", {
           body: { identifier: normalizedIdentifier }
@@ -198,11 +212,16 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
   return <div className="modal-backdrop" onClick={onClose}>
     <form className="publish-modal auth-modal" onSubmit={submit} onClick={event => event.stopPropagation()}>
       <div className="modal-head">
-        <div><span className="eyebrow">YOUR EDU EARN ACCOUNT</span><h2>{mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : mode === "recovery" ? "Choose a new password" : "Welcome back"}</h2></div>
+        <div><span className="eyebrow">YOUR EDU EARN ACCOUNT</span><h2>{mode === "signup" ? "Sign up with email" : mode === "complete-signup" ? "Complete your account" : mode === "forgot" ? "Reset your password" : mode === "recovery" ? "Choose a new password" : "Welcome back"}</h2></div>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X /></button>
       </div>
       <p className="auth-intro">One account to learn, create and grow.</p>
       {mode === "signup" && <>
+        <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
+        <p className="auth-field-hint">We'll email you a secure signup link. You will choose your name, username, account type and password after opening it.</p>
+      </>}
+      {mode === "complete-signup" && <>
+        <p className="auth-field-hint">Your email is verified. Complete these details to create your EduEarn profile.</p>
         <label>Your name<div className="auth-input"><UserRound size={16}/><input required maxLength="60" autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="Enter your name"/></div></label>
         <label>Choose your account type</label>
         <div className="account-type-toggle auth-account-type" role="group" aria-label="Choose account type">
@@ -210,7 +229,6 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           <button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}><BookOpen size={15}/> Creator</button>
         </div>
         <label>Username<div className="auth-input"><AtSign size={16}/><input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username"/></div><span className="auth-field-hint">3–24 characters. Letters, numbers and underscores only. Must be unique.</span></label>
-        <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div><span className="auth-field-hint">We’ll send you a confirmation link. Your EduEarn profile and account will only be created after you open that link.</span></label>
         <label>Password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/></div></label>
         <label>Confirm password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter your password again"/></div></label>
         <label className="settings-confirm-check auth-terms-check"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
@@ -227,8 +245,8 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
       {message && <p className="auth-message" role="status">{message}</p>}
       {confirmationPending && <button className="secondary-btn full-btn" type="button" onClick={resendConfirmation} disabled={busy || !email.trim()}>Resend confirmation email</button>}
       {mode === "login" && !isAdminIdentifier && <button className="text-btn" type="button" onClick={() => { setMode("forgot"); setMessage(""); setIdentifier(""); setPassword(""); }}>Forgot password?</button>}
-      {mode === "signup" && !termsAccepted && <p className="auth-field-hint auth-submit-hint">Accept the Terms of Service and Privacy Policy to enable account creation.</p>}
-      <button className="primary-btn full-btn" type="submit" disabled={busy || (mode === "signup" && !termsAccepted)}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : mode === "login" ? "Log in" : mode === "forgot" ? "Send reset link" : "Update password"} <ArrowRight size={16}/></button>
+      {mode === "complete-signup" && !termsAccepted && <p className="auth-field-hint auth-submit-hint">Accept the Terms of Service and Privacy Policy to create your account.</p>}
+      <button className="primary-btn full-btn" type="submit" disabled={busy || (mode === "complete-signup" && !termsAccepted)}>{busy ? "Please wait..." : mode === "signup" ? "Send signup link" : mode === "complete-signup" ? "Create account" : mode === "login" ? "Log in" : mode === "forgot" ? "Send reset link" : "Update password"} <ArrowRight size={16}/></button>
       {(mode === "forgot" || mode === "recovery") && <p className="auth-switch"><button type="button" onClick={() => { setMode("login"); setMessage(""); setPassword(""); setConfirmPassword(""); }}>Back to login</button></p>}
       {(mode === "signup" || mode === "login") && <p className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to EduEarn?"} <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); setConfirmationPending(false); setIdentifier(""); }}>{mode === "signup" ? "Log in" : "Sign up"}</button></p>}
       {(mode === "login" || mode === "signup") && <p className="modal-disclaimer">Keep your password private. EduEarn will never ask you to share it.</p>}
