@@ -835,7 +835,7 @@ function App() {
     setEditingDraftId(item.id);
     setEditingPublished(true);
     setSelectedFile(null);
-    setForm({ title: item.title || "", type: String(item.type || "notes").toLowerCase(), description: item.description || "", link: item.sourceUrl || "", categoryId: item.categoryId || "", storagePath: item.storagePath || "" });
+    setForm({ title: item.title || "", type: String(item.type || "notes").toLowerCase(), description: item.description || "", link: item.storagePath ? "" : (item.sourceUrl || ""), categoryId: item.categoryId || "", storagePath: item.storagePath || "" });
     setShowPublish(true);
   }
 
