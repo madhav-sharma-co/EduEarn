@@ -652,9 +652,6 @@ function App() {
         setDeleteEmailVerified(true);
         setDeleteEmailLinkSent(true);
         setDeleteConfirmed(false);
-        setSettingsOpen(true);
-        window.history.replaceState({}, "", "/");
-        setNotice("Your email link was verified. Review the warning and confirm only if you want to permanently delete this account.");
       }
       if (_event === "PASSWORD_RECOVERY") {
         setAuthMode("recovery");
