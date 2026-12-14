@@ -232,7 +232,7 @@ body{background:#fbfcfe;color:var(--ee-ink);font-family:Inter,ui-sans-serif,syst
 .toast{background:#182e5b;border-radius:10px}
 @media(max-width:760px){.main-area{margin-left:0}.topbar{padding:0 5%}.page-content{width:90%}.page-heading{padding-top:42px}.page-heading h1{font-size:40px;letter-spacing:-1.7px}.resource-grid{grid-template-columns:1fr}.resource-cover{height:155px}.profile-editor,.settings-panel,.resource-detail-panel{padding:19px}.create-panel{padding:22px}.stats-row{padding:16px;flex-wrap:wrap}.stats-row>div{flex:1 1 28%}.about-grid{grid-template-columns:1fr}}
 /* Dark mode refinements for the unified visual system */
-:root[data-theme="dark"] .sidebar{background:#151f30;border-color:#303b4d}
+:root[data-theme="dark"] .sidebar{background:#101827;border-color:#303b4d}
 :root[data-theme="dark"] .brand{border-color:#303b4d}
 :root[data-theme="dark"] .brand strong,:root[data-theme="dark"] .breadcrumb b,:root[data-theme="dark"] .nav-item{color:#d7e0ee}
 :root[data-theme="dark"] .nav-item:hover,:root[data-theme="dark"] .nav-item.active{background:#293a55;color:#fff}
