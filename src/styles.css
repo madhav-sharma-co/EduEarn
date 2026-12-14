@@ -2006,3 +2006,75 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .learning-resource-row>.secondary-btn,.learning-resource-row>.text-btn{margin-left:49px}
   .creator-published-actions{margin-left:auto}
 }
+
+
+/* Public-site responsive navigation and keyboard skip links */
+.skip-to-content{
+  position:fixed;
+  z-index:1000;
+  top:10px;
+  left:10px;
+  transform:translateY(-160%);
+  padding:11px 15px;
+  border-radius:9px;
+  background:#182e5b;
+  color:#fff;
+  font-size:13px;
+  font-weight:750;
+  text-decoration:none;
+  box-shadow:0 8px 24px rgba(15,30,55,.2);
+}
+.skip-to-content:focus{transform:translateY(0);outline:3px solid #9bb9e8;outline-offset:3px}
+.public-nav-toggle{
+  display:none;
+  width:38px;
+  height:38px;
+  align-items:center;
+  justify-content:center;
+  border:1px solid #dce2eb;
+  border-radius:9px;
+  background:#fff;
+  color:#243451;
+}
+.public-nav-toggle:focus-visible{outline:3px solid #8ca6d1;outline-offset:2px}
+.public-mobile-menu{display:none}
+.public-info-nav-actions{display:flex;align-items:center;gap:10px}
+@media(max-width:700px){
+  .landing-nav,.public-info-nav{position:relative;z-index:30}
+  .public-nav-toggle{display:inline-flex;flex:none}
+  .public-mobile-menu{
+    position:absolute;
+    z-index:29;
+    top:70px;
+    left:12px;
+    right:12px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    padding:12px;
+    border:1px solid #e1e7f0;
+    border-radius:13px;
+    background:#fff;
+    box-shadow:0 14px 32px rgba(23,35,63,.12);
+  }
+  .public-mobile-menu a{
+    display:inline-flex;
+    align-items:center;
+    min-height:38px;
+    padding:8px 11px;
+    border-radius:8px;
+    background:#f2f5fa;
+    color:#263b5f;
+    font-size:12px;
+    font-weight:700;
+    text-decoration:none;
+  }
+  .public-mobile-menu a:focus-visible{outline:3px solid #8ca6d1;outline-offset:2px}
+  .landing-nav-actions,.public-info-nav-actions{gap:7px}
+  .public-info-nav-actions .landing-login,.public-info-nav-actions .landing-signup,
+  .landing-nav-actions .landing-login,.landing-nav-actions .landing-signup{padding:9px 11px;font-size:12px}
+  .public-info-nav+.public-mobile-menu{top:66px}
+}
+:root[data-theme="dark"] .public-nav-toggle{background:#1c2635;border-color:#3a475b;color:#e8edf6}
+:root[data-theme="dark"] .public-mobile-menu{background:#1c2635;border-color:#3a475b}
+:root[data-theme="dark"] .public-mobile-menu a{background:#283447;color:#e8edf6}
