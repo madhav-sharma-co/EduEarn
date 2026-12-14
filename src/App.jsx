@@ -140,11 +140,15 @@ function App() {
   const [authMode, setAuthMode] = useState("signup");
   const [profileSection, setProfileSection] = useState("Profile");
   const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem("eduearn-theme") === "dark"; } catch { return false; } });
-  const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
+  const [passwordForm, setPasswordForm] = useState({ next: "", confirm: "" });
   const [passwordBusy, setPasswordBusy] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
+  const [passwordReauthSent, setPasswordReauthSent] = useState(false);
+  const [passwordNonce, setPasswordNonce] = useState("");
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteEmailLinkSent, setDeleteEmailLinkSent] = useState(false);
+  const [deleteEmailVerified, setDeleteEmailVerified] = useState(false);
+  const [deleteChallengeId, setDeleteChallengeId] = useState("");
   const isAxionAdmin = session?.user?.id === AXION_ADMIN_USER_ID;
 
   useEffect(() => {
@@ -589,6 +593,19 @@ function App() {
     setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt }));
   }
 
+  async function clearAllNotifications() {
+    if (!supabase || !session?.user?.id || !notifications.length || !window.confirm("Clear all your notifications? This cannot be undone.")) return;
+    setNotificationsLoading(true);
+    const { error } = await supabase.from("notifications").delete().eq("user_id", session.user.id);
+    setNotificationsLoading(false);
+    if (error) {
+      setNotice("We couldn't clear your notifications. Please try again.");
+      return;
+    }
+    setNotifications([]);
+    setNotice("Your notifications have been cleared.");
+  }
+
   async function openNotification(notification) {
     if (!notification.read_at) await markNotificationRead(notification.id);
     setNotificationsOpen(false);
@@ -646,6 +663,20 @@ function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const challenge = params.get("challenge");
+    if (params.get("auth") === "delete-confirm" && challenge && session?.user?.id) {
+      setDeleteChallengeId(challenge);
+      setDeleteEmailVerified(true);
+      setDeleteEmailLinkSent(true);
+      setDeleteConfirmed(false);
+      setSettingsOpen(true);
+      window.history.replaceState({}, "", "/");
+      setNotice("Your email link was verified. Review the warning and confirm only if you want to permanently delete this account.");
+    }
+  }, [session?.user?.id]);
 
   useEffect(() => {
     const term = query.trim().replace(/^@/, "");
@@ -901,44 +932,73 @@ function App() {
       setNotice("Please sign in again before changing your password.");
       return;
     }
-    if (passwordForm.next.length < 8) {
-      setNotice("Your new password must be at least 8 characters long.");
-      return;
-    }
-    if (passwordForm.next !== passwordForm.confirm) {
-      setNotice("The new password and confirmation do not match.");
+    if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) {
+      setNotice(passwordForm.next.length < 8 ? "Your new password must be at least 8 characters long." : "The new password and confirmation do not match.");
       return;
     }
     setPasswordBusy(true);
-    const { error: verifyError } = await supabase.auth.signInWithPassword({
-      email: session.user.email,
-      password: passwordForm.current
-    });
-    if (verifyError) {
+    if (!passwordReauthSent) {
+      const { error } = await supabase.auth.reauthenticate();
       setPasswordBusy(false);
-      setNotice("Your current password is incorrect.");
+      if (error) {
+        setNotice(error.message || "We couldn't send the verification email. Please try again.");
+        return;
+      }
+      setPasswordReauthSent(true);
+      setNotice("A verification code has been sent to your email. Enter it below to confirm the password change.");
       return;
     }
-    const { error } = await supabase.auth.updateUser({ password: passwordForm.next });
+    if (!passwordNonce.trim()) {
+      setPasswordBusy(false);
+      setNotice("Enter the verification code sent to your email.");
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: passwordForm.next, nonce: passwordNonce.trim() });
     setPasswordBusy(false);
     if (error) {
-      setNotice(error.message || "We couldn't update your password. Please try again.");
+      setNotice(error.message || "The verification code is invalid or expired. Request a new one.");
       return;
     }
-    setPasswordForm({ current: "", next: "", confirm: "" });
+    setPasswordForm({ next: "", confirm: "" });
+    setPasswordNonce("");
+    setPasswordReauthSent(false);
     setNotice("Your password has been changed successfully.");
+  }
+
+  async function requestAccountDeletionLink() {
+    if (!supabase || !session?.user?.email) return;
+    setDeleteBusy(true);
+    const { data, error } = await supabase.functions.invoke("start-account-deletion");
+    if (error || !data?.challenge_id) {
+      setDeleteBusy(false);
+      setNotice(error?.message || "We couldn't prepare a secure deletion link. Please try again.");
+      return;
+    }
+    const redirectTo = window.location.origin + "/?auth=delete-confirm&challenge=" + encodeURIComponent(data.challenge_id);
+    const { error: emailError } = await supabase.auth.signInWithOtp({
+      email: session.user.email,
+      options: { shouldCreateUser: false, emailRedirectTo: redirectTo }
+    });
+    setDeleteBusy(false);
+    if (emailError) {
+      setNotice(emailError.message || "We couldn't send the account deletion email.");
+      return;
+    }
+    setDeleteChallengeId(data.challenge_id);
+    setDeleteEmailLinkSent(true);
+    setNotice("A secure account-deletion link has been sent. It can only authorize deletion for five minutes.");
   }
 
   async function deleteAccount(event) {
     event.preventDefault();
-    if (!supabase || !session?.user || !deleteConfirmed || !deletePassword) return;
+    if (!supabase || !session?.user || !deleteConfirmed || !deleteEmailVerified || !deleteChallengeId) return;
     setDeleteBusy(true);
     const { error } = await supabase.functions.invoke("delete-account", {
-      body: { password: deletePassword }
+      body: { challenge_id: deleteChallengeId }
     });
     setDeleteBusy(false);
     if (error) {
-      setNotice(error.message || "We couldn't delete your account. Please check your password and try again.");
+      setNotice(error.message || "Your email verification may have expired. Request a new deletion link and try again.");
       return;
     }
     await supabase.auth.signOut({ scope: "local" });
@@ -948,8 +1008,10 @@ function App() {
     setDrafts([]);
     setIsModerator(false);
     setReviewQueue([]);
-    setDeletePassword("");
     setDeleteConfirmed(false);
+    setDeleteEmailVerified(false);
+    setDeleteChallengeId("");
+    setDeleteEmailLinkSent(false);
     setSettingsOpen(false);
     loadProfileData(null);
     go("Home");
@@ -1272,28 +1334,34 @@ function App() {
         <div className="settings-group"><h3>Appearance</h3><p>Choose how EduEarn looks on this device.</p><div className="settings-theme-option"><span><strong>Dark mode</strong><small>Use a darker colour scheme across EduEarn.</small></span><button type="button" className={darkMode ? "theme-switch is-on" : "theme-switch"} role="switch" aria-checked={darkMode} aria-label="Toggle dark mode" onClick={() => setDarkMode(value => !value)}><span className="theme-switch-thumb"/></button></div></div>
         {!isAxionAdmin && <div className="settings-group settings-security-group">
           <h3>Change password</h3>
-          <p>Confirm your current password, then choose a new password for your account.</p>
+          <p>Verify your email before changing your password. A one-time verification code will be sent to your account email.</p>
           <form className="settings-form" onSubmit={changePassword}>
-            <label>Current password<input type="password" autoComplete="current-password" required value={passwordForm.current} onChange={event => setPasswordForm(current => ({...current,current:event.target.value}))} placeholder="Enter current password"/></label>
             <label>New password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.next} onChange={event => setPasswordForm(current => ({...current,next:event.target.value}))} placeholder="Enter new password"/></label>
             <label>Confirm new password<input type="password" autoComplete="new-password" minLength="8" required value={passwordForm.confirm} onChange={event => setPasswordForm(current => ({...current,confirm:event.target.value}))} placeholder="Confirm new password"/></label>
-            <button className="primary-btn full-btn" type="submit" disabled={passwordBusy}>{passwordBusy ? "Updating password…" : "Update password"} <ArrowRight size={16}/></button>
+            {passwordReauthSent && <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" required value={passwordNonce} onChange={event => setPasswordNonce(event.target.value)} placeholder="Enter the code from your email"/></label>}
+            <button className="primary-btn full-btn" type="submit" disabled={passwordBusy}>{passwordBusy ? "Please wait…" : passwordReauthSent ? "Verify & update password" : "Send email verification"} <ArrowRight size={16}/></button>
+            {passwordReauthSent && <button className="text-btn" type="button" onClick={() => { setPasswordNonce(""); setPasswordReauthSent(false); }}>Send a new verification code</button>}
           </form>
         </div>}
 {!isAxionAdmin && <div className="settings-group settings-danger-group">
           <h3>Delete account</h3>
-          <p>Permanently delete your EduEarn account and profile. This action cannot be undone.</p>
-          <form className="settings-form" onSubmit={deleteAccount}>
-            <label>Confirm your password<input type="password" autoComplete="current-password" required value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder="Enter your password"/></label>
-            <label className="settings-confirm-check"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/><span>I understand that deleting my account is permanent.</span></label>
-            <button className="settings-delete-btn" type="submit" disabled={deleteBusy || !deletePassword || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
-          </form>
+          <p>Permanently delete your EduEarn account and profile. You must first verify ownership through a link sent to your signup email. The deletion authorization expires after five minutes.</p>
+          <div className="settings-form">
+            {!deleteEmailVerified ? <>
+              {deleteEmailLinkSent && <p className="auth-field-hint">Check your inbox and open the secure deletion link. If it expires, request a new one.</p>}
+              <button className="secondary-btn" type="button" onClick={requestAccountDeletionLink} disabled={deleteBusy}>{deleteBusy ? "Sending secure link…" : deleteEmailLinkSent ? "Resend deletion link" : "Email me a verification link"} <Mail size={16}/></button>
+            </> : <>
+              <p className="auth-field-hint">Email verified. This account is authorized for deletion for a limited time.</p>
+              <label className="settings-confirm-check"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/><span>I understand that deleting my account is permanent and cannot be undone.</span></label>
+              <button className="settings-delete-btn" type="button" onClick={deleteAccount} disabled={deleteBusy || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
+            </>}
+          </div>
         </div>}
       </section>
     </div>}
     {notificationsOpen && <div className="modal-backdrop" onClick={() => setNotificationsOpen(false)}>
       <section className="publish-modal auth-modal notifications-modal" role="dialog" aria-modal="true" aria-labelledby="notifications-title" onClick={event => event.stopPropagation()}>
-        <div className="modal-head notification-modal-head"><div><h2 id="notifications-title">Notifications</h2><p>{notifications.filter(item => !item.read_at).length ? notifications.filter(item => !item.read_at).length + " unread" : "Your recent EduEarn activity"}</p></div><div className="notification-modal-actions">{notifications.some(item => !item.read_at) && <button type="button" className="text-btn" onClick={markAllNotificationsRead}>Mark all read</button>}<button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div></div>
+        <div className="modal-head notification-modal-head"><div><h2 id="notifications-title">Notifications</h2><p>{notifications.filter(item => !item.read_at).length ? notifications.filter(item => !item.read_at).length + " unread" : "Your recent EduEarn activity"}</p></div><div className="notification-modal-actions">{notifications.some(item => !item.read_at) && <button type="button" className="text-btn" onClick={markAllNotificationsRead}>Mark all read</button>}{notifications.length > 0 && <button type="button" className="text-btn" onClick={clearAllNotifications}>Clear all</button>}<button type="button" className="icon-btn" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X/></button></div></div>
         {notificationsLoading ? <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>Loading notifications</h3><p>Checking your latest EduEarn activity…</p></div> : notifications.length ? <div className="notifications-list">{notifications.map(item => <button type="button" key={item.id} className={item.read_at ? "notification-item" : "notification-item unread"} onClick={() => openNotification(item)}><span className="notification-item-icon">{item.type === "resource_submitted" ? <ShieldCheck size={18}/> : item.type === "new_subscriber" ? <Users size={18}/> : <BookOpen size={18}/>}</span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read_at && <span className="notification-unread-dot" aria-label="Unread"/>}</button>)}</div> : <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>Updates about resource reviews and new subscribers will appear here.</p></div>}
       </section>
     </div>}
