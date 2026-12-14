@@ -2,6 +2,8 @@
 
 **Axion Co. presents EduEarn** — a learning and creator community built with React, Vite and Supabase.
 
+Production: https://eduearn-app.vercel.app
+
 ## Run locally
 
 ```bash
@@ -9,52 +11,71 @@ npm install
 npm run dev
 ```
 
-## Current foundation
+The production build is generated with:
 
-- Responsive Home, Discover, Create, Profile and About views
-- Supabase email/password authentication and persistent sessions
-- Database-backed creator dashboard to list, create, edit and delete private drafts
-- Private creator file uploads for PDF, PNG and JPEG resources (10 MB maximum)
-- Private Storage bucket access controlled by ownership, moderation state and publication status
-- Published file resources use short-lived signed download links; creator and moderator access is restricted by Storage policies
-- Category selection on resource drafts; edits and deletes are scoped to the signed-in owner
-- Submit private drafts for moderation review; creator permissions cannot directly publish or delete reviewed resources
-- Moderator-only review queue with approve/publish and reject actions, enforced by separate moderator membership and database policies
-- Editable public creator profiles with unique usernames, bios, avatar links and learner/creator account types
-- Public creator profile pages linked from resource cards, with published resources and subscribe/unsubscribe controls
-- Subscriptions are restricted by database policy to other accounts marked as creators
-- Creator analytics for published resources, received likes and subscribers
-- Discover and Home load only published resources from Supabase
-- Resource cards show creator, category, type, link and community like count
-- Signed-in users can save/unsave resources and like/unlike published resources
-- Profile shows the signed-in user's saved resources
-- Row Level Security protects user-owned saves, likes and drafts
+```bash
+npm run build
+npm run preview
+```
 
-## Configuration
+## Implemented product features
 
-The production build reads the public Supabase URL and publishable key from `.env.production`. These values are intended for browser use and are protected by database Row Level Security.
+- Shared Home, Discover, public creator profiles, About and responsive navigation.
+- Supabase email/password authentication, persistent sessions, username-or-email login, password reset and account deletion flows.
+- Learner and Creator account types, unique usernames, editable profiles and optional public contact email.
+- Creator Studio with private drafts, resource submission for moderation, published-resource editing and deletion.
+- PDF, PNG and JPEG uploads (10 MB maximum) for eligible creators; external resource links are available as an alternative.
+- Private Supabase Storage bucket with ownership, moderation and paid-content access policies.
+- Moderator review queue with approve/reject actions.
+- Published resource discovery, categories, likes, saves and creator subscriptions.
+- Learner workspace with saved, liked, recent, in-progress and manually completed resources.
+- In-app notifications for moderation activity and new creator subscribers.
+- Creator earnings and paid-resource database foundations. These are not a live payment or payout system.
 
-For local development, copy `.env.example` to `.env.local` and configure the same public project values.
+## Infrastructure currently configured
 
-**Never put a Supabase secret/service-role key in frontend code, GitHub, or any `VITE_*` variable.**
+- Supabase project for authentication, Postgres, Row Level Security and private Storage.
+- Private bucket: `eduearn-private`, 10 MB maximum, PDF/PNG/JPEG MIME types.
+- Public-facing tables have Row Level Security enabled. The account-consent table is intentionally private; signup consent is recorded by a database trigger.
+- Supabase Edge Functions currently include username login, password-reset request, account deletion and purchase-intent creation.
+- Vercel production deployment is connected to the GitHub `main` branch.
 
-## Current limitations
+## Environment variables
 
-- Moderation submission and moderator-only approve/reject controls are implemented. The first moderator must still be provisioned manually by the project owner in Supabase after the account signs up.
-- The private Storage bucket still needs to be created in the Supabase Dashboard as `eduearn-private` (private, 10 MB limit, MIME types `application/pdf`, `image/png`, `image/jpeg`) before uploads can work.
-- Malware scanning/content inspection, notifications, user reporting, monetization, ads/affiliate integrations and payouts are not implemented.
-- The Discover page remains empty until resources are submitted and approved by a moderator.
-- Email confirmation behavior depends on Supabase Auth settings.
+For local development, copy `.env.example` to `.env.local` and provide the public Supabase project URL and publishable key.
 
-## Next stages
+```bash
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
-1. Follow [the first moderator setup guide](docs/first-moderator-setup.md), then test the review queue with separate creator and moderator accounts.
-2. Add profile editing and creator subscription flows.
-4. Complete the private Storage bucket setup and test uploads with creator and moderator accounts.
-5. Add malware scanning, reporting tools and broader tests.
-6. Add accessibility checks and deployment.
-7. Consider monetization only after legal, safety, tax and payment-provider review.
+Only the Supabase URL and publishable/anon key belong in browser-exposed `VITE_*` variables. **Never put a Supabase secret or service-role key in frontend code, GitHub, or any `VITE_*` variable.**
+
+Production environment values are managed in Vercel; do not commit a production environment file.
+
+## Production readiness: remaining work
+
+These items are intentionally not represented as completed:
+
+1. **Real-device QA:** test current layouts and key journeys on physical phones and tablets, including narrow screens, keyboard behavior and file selection.
+2. **End-to-end account testing:** verify signup confirmation, username/email login, password reset and account deletion with controlled test accounts. Email delivery and redirect behavior depend on the live Supabase Auth configuration.
+3. **Moderation operations:** ensure the authorised first moderator is provisioned and test creator/moderator separation with separate accounts.
+4. **Content safety:** add malware scanning, user reporting and a documented response process before accepting broad public uploads.
+5. **Accessibility:** run keyboard-only, screen-reader, contrast and reduced-motion checks.
+6. **Legal review:** the on-site Terms and Privacy text is a plain-language draft, not legal advice or a reviewed legal agreement. Obtain appropriate parent/guardian and qualified legal review before relying on it commercially or enabling monetisation.
+7. **Monetisation:** no live checkout, payment-provider onboarding, creator payouts, ad serving or affiliate programme is enabled. Payment, tax, age and guardian requirements must be resolved before launch.
+8. **Security follow-up:** Supabase currently reports leaked-password protection as disabled and identifies a few missing foreign-key indexes. Review these advisories before a wider public launch.
+9. **Automated testing and monitoring:** add repeatable unit/end-to-end tests and production error monitoring; the repository currently has no configured test script.
+
+## Important product behavior
+
+- Creator file uploads unlock at the configured creator tier; eligible creators can use hosted uploads, while others can submit external links.
+- Resources submitted by creators go through moderation before publication.
+- Learner completion is currently a manual status action; automatic video watch-time or course progress tracking is not implemented.
+- Notifications are stored in the database and refreshed by the app; they are not currently a realtime push system.
+- Paid-resource pricing and purchase records are groundwork only. A purchase intent is not proof of payment, and no live checkout or payout should be promised.
 
 ## License
 
-License to be selected by the project owner before public distribution.
+A license has not yet been selected. Do not assume the source is licensed for redistribution.
