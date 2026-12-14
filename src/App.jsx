@@ -1069,7 +1069,7 @@ function App() {
 
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <a className="skip-to-content" href="#main-content">Skip to main content</a>
-    <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
+    <aside id="sidebar-navigation" className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
       <nav>{[...nav.slice(0,2), ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : []), ...nav.slice(2)].filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin).concat(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []).map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
@@ -1077,7 +1077,7 @@ function App() {
 
     <main className="main-area">
       <header className="topbar">
-        <button className="topbar-menu icon-btn" onClick={() => { if (window.innerWidth > 760) { setMobileOpen(false); setSidebarCollapsed(value => !value); } else { setSidebarCollapsed(false); setMobileOpen(value => !value); } }} aria-label="Toggle navigation menu"><Menu size={21}/></button>
+        <button type="button" className="topbar-menu icon-btn" onClick={() => { if (window.matchMedia("(min-width: 761px)").matches) { setMobileOpen(false); setSidebarCollapsed(value => !value); } else { setSidebarCollapsed(false); setMobileOpen(value => !value); } }} aria-label="Toggle navigation menu" aria-controls="sidebar-navigation" aria-expanded={window.matchMedia("(min-width: 761px)").matches ? !sidebarCollapsed : mobileOpen}><Menu size={21}/></button>
         <button className="topbar-brand" type="button" onClick={() => go("Home")} aria-label="EduEarn home">EduEarn</button>
         <nav className="topbar-page-actions" aria-label="Quick navigation">
           <button type="button" className={page === "Discover" ? "topbar-icon icon-btn active" : "topbar-icon icon-btn"} onClick={() => go("Discover")} aria-label="Discover" title="Discover"><Compass size={19}/></button>
