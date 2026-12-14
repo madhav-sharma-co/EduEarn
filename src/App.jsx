@@ -59,6 +59,7 @@ function mapResource(row, likeCount = 0) {
     title: row.title,
     type: row.resource_type,
     category: row.category?.name || "Other",
+    categoryId: row.category_id || null,
     creator: row.creator?.display_name || "EduEarn creator",
     creatorId: row.creator?.id || null,
     creatorUsername: row.creator?.username || "",
@@ -85,6 +86,8 @@ function App() {
   const [resources, setResources] = useState(sampleResources);
   const [saved, setSaved] = useState([]);
   const [liked, setLiked] = useState([]);
+  const [learningActivity, setLearningActivity] = useState([]);
+  const [learningTab, setLearningTab] = useState("Overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -109,6 +112,7 @@ function App() {
   const [creatorCategories, setCreatorCategories] = useState([]);
   const [draftsLoading, setDraftsLoading] = useState(false);
   const [editingDraftId, setEditingDraftId] = useState(null);
+  const [editingPublished, setEditingPublished] = useState(false);
   const [deleteBusyId, setDeleteBusyId] = useState(null);
   const [isModerator, setIsModerator] = useState(false);
   const [reviewQueue, setReviewQueue] = useState([]);
@@ -164,7 +168,7 @@ function App() {
     setLoadingResources(true);
     const [{ data, error }, { data: likeRows, error: likesError }] = await Promise.all([
       supabase.from("resources")
-        .select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type)")
+        .select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,category_id,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type)")
         .eq("status", "published")
         .order("created_at", { ascending: false }),
       supabase.from("resource_likes").select("resource_id")
@@ -336,7 +340,7 @@ function App() {
     setPage("Creator");
     const [profileResult, resourcesResult, subscriptionsResult] = await Promise.all([
       supabase.from("profiles").select("id,username,display_name,bio,avatar_url,account_type,contact_email").eq("id", userId).maybeSingle(),
-      supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type)").eq("creator_id", userId).eq("status", "published").order("created_at", { ascending: false }),
+      supabase.from("resources").select("id,title,description,resource_type,source_url,storage_path,thumbnail_url,category_id,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type)").eq("creator_id", userId).eq("status", "published").order("created_at", { ascending: false }),
       supabase.from("creator_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("creator_id", userId)
     ]);
     if (profileResult.error || !profileResult.data) {
@@ -499,6 +503,42 @@ function App() {
     ]);
     if (!savedError) setSaved((savedRows || []).map(row => row.resource_id));
     if (!likeError) setLiked((likeRows || []).map(row => row.resource_id));
+    await loadLearningActivity(userId);
+  }
+
+  async function loadLearningActivity(userId) {
+    if (!supabase || !userId) { setLearningActivity([]); return; }
+    const { data, error } = await supabase.from("learning_progress")
+      .select("resource_id,status,progress_percent,last_opened_at,completed_at,resources!inner(id,title,description,resource_type,source_url,storage_path,thumbnail_url,category_id,created_at,category:categories!resources_category_id_fkey(name),creator:profiles!resources_creator_id_fkey(id,username,display_name,bio,avatar_url,account_type))")
+      .eq("user_id", userId).order("last_opened_at", { ascending: false }).limit(100);
+    if (error) { setNotice("Your learning activity could not be loaded."); return; }
+    const rows = await Promise.all((data || []).map(async row => {
+      const resource = row.resources;
+      let fileUrl = "";
+      if (resource?.storage_path) {
+        const { data: signed } = await supabase.storage.from("eduearn-private").createSignedUrl(resource.storage_path, 3600);
+        fileUrl = signed?.signedUrl || "";
+      }
+      return { ...row, resource: { ...mapResource(resource), sourceUrl: safeExternalUrl(resource?.source_url) || fileUrl } };
+    }));
+    setLearningActivity(rows);
+  }
+
+  async function recordLearningActivity(resourceId) {
+    if (!supabase || !session?.user?.id || !resourceId || String(resourceId).startsWith("sample-")) return;
+    const openedAt = new Date().toISOString();
+    const { error } = await supabase.from("learning_progress").upsert({ user_id: session.user.id, resource_id: resourceId, last_opened_at: openedAt }, { onConflict: "user_id,resource_id" });
+    if (error) { setNotice("We couldn't update your recent learning activity."); return; }
+    await loadLearningActivity(session.user.id);
+  }
+
+  async function markLearningCompleted(resourceId, completed = true) {
+    if (!supabase || !session?.user?.id) { setAuthOpen(true); return; }
+    const now = new Date().toISOString();
+    const { error } = await supabase.from("learning_progress").upsert({ user_id: session.user.id, resource_id: resourceId, status: completed ? "completed" : "in_progress", progress_percent: completed ? 100 : 0, completed_at: completed ? now : null, last_opened_at: now }, { onConflict: "user_id,resource_id" });
+    if (error) { setNotice("We couldn't update your learning status. Please try again."); return; }
+    await loadLearningActivity(session.user.id);
+    setNotice(completed ? "Marked as completed." : "Moved back to in progress.");
   }
 
   async function loadNotifications(userId) {
@@ -660,12 +700,13 @@ function App() {
     );
   }, [resources, query]);
 
-  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "Create" && accountType !== "creator" && !isAxionAdmin) { setNotice("Switch your account type to Creator in Settings to access the Creator dashboard."); setSettingsOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
+  const go = (id) => { setResourceDetailReturnPage(id === "Resource" ? resourceDetailReturnPage : id); if (id === "My Learning" && !session?.user) { setAuthOpen(true); return; } if (id === "Create" && accountType !== "creator" && !isAxionAdmin) { setNotice("Switch your account type to Creator in Settings to access the Creator dashboard."); setSettingsOpen(true); return; } setPage(id); if (id === "Profile") setProfileSection("Profile"); setResourceDetail(null); setQuery(""); setCategory("All"); setDiscoverType("All"); setDiscoverSort("newest"); setMobileOpen(false); setSearchOpen(false); setProfileEditOpen(false); };
 
   function openResourceDetail(item) {
     setResourceDetailReturnPage(page === "Resource" ? "Discover" : page);
     setResourceDetail(item);
     setPage("Resource");
+    recordLearningActivity(item.id);
     setMobileOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -725,15 +766,15 @@ function App() {
     const previousPath = form.storagePath || "";
     const draftPayload = {
       title: form.title.trim(), description: form.description.trim(), resource_type: String(form.type || "notes").toLowerCase(),
-      status: "draft",
+      status: editingPublished ? (isAxionAdmin ? "published" : "pending_review") : "draft",
       source_url: safeLink || null, storage_path: selectedFile ? null : (safeLink ? null : previousPath),
       category_id: form.categoryId || null
     };
     let resourceId = editingDraftId;
     let error = null;
     if (editingDraftId) {
-      const result = await supabase.from("resources").update(draftPayload)
-        .eq("id", editingDraftId).eq("creator_id", session.user.id).in("status", ["draft", "rejected"]);
+      const updateQuery = supabase.from("resources").update(draftPayload).eq("id", editingDraftId).eq("creator_id", session.user.id);
+      const result = editingPublished ? await updateQuery : await updateQuery.in("status", ["draft", "rejected"]);
       error = result.error;
     } else {
       const result = await supabase.from("resources").insert({
@@ -752,17 +793,17 @@ function App() {
         error = upload.error;
         if (previousPath) {
           await supabase.from("resources").update({ storage_path: previousPath, source_url: null })
-            .eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+            .eq("id", resourceId).eq("creator_id", session.user.id);
         }
       } else {
         const linked = await supabase.from("resources").update({ storage_path: path, source_url: null })
-          .eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+          .eq("id", resourceId).eq("creator_id", session.user.id);
         error = linked.error;
         if (error) await supabase.storage.from("eduearn-private").remove([path]);
       }
     }
-    if (!error && publishNow && resourceId) {
-      const reviewResult = await supabase.from("resources").update({ status: isAxionAdmin ? "published" : "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id).eq("status", "draft");
+    if (!error && publishNow && resourceId && !editingPublished) {
+      const reviewResult = await supabase.from("resources").update({ status: isAxionAdmin ? "published" : "pending_review" }).eq("id", resourceId).eq("creator_id", session.user.id);
       error = reviewResult.error;
     }
     if (!error && previousPath && (selectedFile || safeLink)) {
@@ -773,9 +814,10 @@ function App() {
       setNotice("EduEarn couldn't save this resource: " + (error?.message || "Unknown storage or database error") + ". Check that you're signed in and the file is PDF, PNG or JPEG under 10 MB.");
       return;
     }
-    setNotice(publishNow ? (isAxionAdmin ? "Published immediately. No moderation review was required." : "Your resource was submitted for review. It will appear in Discover and Home after approval.") : editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
+    setNotice(editingPublished ? (isAxionAdmin ? "Published resource updated." : "Changes submitted for moderation. The resource will return to Discover after approval.") : publishNow ? (isAxionAdmin ? "Published immediately. No moderation review was required." : "Your resource was submitted for review. It will appear in Discover and Home after approval.") : editingDraftId ? "Your draft has been updated." : "Your private draft has been saved. It is not public yet.");
     setShowPublish(false);
     setEditingDraftId(null);
+    setEditingPublished(false);
     setSelectedFile(null);
     setForm({ title: "", type: "notes", description: "", link: "", categoryId: "", storagePath: "" });
     await Promise.all([loadCreatorDrafts(session.user.id), loadResources()]);
@@ -785,7 +827,33 @@ function App() {
     setEditingDraftId(draft.id);
     setSelectedFile(null);
     setForm({ title: draft.title || "", type: draft.resource_type || "Notes", description: draft.description || "", link: draft.source_url || "", categoryId: draft.category_id || "", storagePath: draft.storage_path || "" });
+    setEditingPublished(false);
     setShowPublish(true);
+  }
+
+  function openPublishedEditor(item) {
+    setEditingDraftId(item.id);
+    setEditingPublished(true);
+    setSelectedFile(null);
+    setForm({ title: item.title || "", type: String(item.type || "notes").toLowerCase(), description: item.description || "", link: item.sourceUrl || "", categoryId: item.categoryId || "", storagePath: item.storagePath || "" });
+    setShowPublish(true);
+  }
+
+  async function deletePublishedResource(item) {
+    if (!session?.user || !supabase || !window.confirm("Delete this published resource? This cannot be undone.")) return;
+    setDeleteBusyId(item.id);
+    const { count, error: purchasesError } = await supabase.from("resource_purchases").select("id", { count: "exact", head: true }).eq("resource_id", item.id);
+    if (purchasesError || (count || 0) > 0) { setDeleteBusyId(null); setNotice((count || 0) > 0 ? "This resource has purchase records and cannot be deleted." : "We couldn't verify purchase history, so the resource was not deleted."); return; }
+    const priceResult = await supabase.from("resource_prices").delete().eq("resource_id", item.id).eq("creator_id", session.user.id);
+    const deliveryResult = await supabase.from("resource_delivery_payload").delete().eq("resource_id", item.id).eq("creator_id", session.user.id);
+    if (priceResult.error || deliveryResult.error) { setDeleteBusyId(null); setNotice("We couldn't remove associated records. The resource was not deleted."); return; }
+    const { error } = await supabase.from("resources").delete().eq("id", item.id).eq("creator_id", session.user.id);
+    setDeleteBusyId(null);
+    if (error) { setNotice("We couldn't delete this published resource. Please try again."); return; }
+    if (item.storagePath) await supabase.storage.from("eduearn-private").remove([item.storagePath]);
+    setResources(current => current.filter(resource => resource.id !== item.id));
+    setLearningActivity(current => current.filter(entry => entry.resource_id !== item.id));
+    setNotice("Published resource deleted.");
   }
 
   async function moderateResource(id, status) {
@@ -930,7 +998,7 @@ function App() {
   return <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">E</div><div><strong>EduEarn</strong></div><button className="mobile-close icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
-      <nav>{[...nav.filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin), ...(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []), ].map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
+      <nav>{[...nav.slice(0,2), ...(accountType === "learner" ? [{ id: "My Learning", icon: BookOpen }] : []), ...nav.slice(2)].filter(({id}) => id !== "Create" || accountType === "creator" || isAxionAdmin).concat(isModerator ? [{ id: "Moderation", icon: ShieldCheck }] : []).map(({id, icon: Icon}) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => { if (id === "Moderation") { setPage("Moderation"); setMobileOpen(false); loadModerationQueue(session?.user?.id); } else go(id); }}><Icon size={18}/><span>{id === "Moderation" ? "Moderate" : id === "Create" ? "Studio" : id === "Admin" ? "Administration" : id}</span>{id === "Create" && <span className="nav-plus">+</span>}</button>)}</nav>
     </aside>
     {mobileOpen && <button className="mobile-sidebar-backdrop" aria-label="Close navigation menu" onClick={() => setMobileOpen(false)} />}
 
@@ -953,6 +1021,7 @@ function App() {
             <div className="resource-info">
               {resourceDetail.creatorAccountType !== "learner" && <div className="creator-line"><button type="button" className="creator-profile-link" onClick={() => resourceDetail.creatorId && openCreatorProfile(resourceDetail.creatorId)}><span className="creator-avatar">{resourceDetail.creator?.slice(0,1)}</span>{resourceDetail.creator}</button></div>}
               <h1>{resourceDetail.title}</h1><p>{resourceDetail.description}</p>
+              {session?.user && <button type="button" className="secondary-btn learning-complete-action" onClick={() => markLearningCompleted(resourceDetail.id, !learningActivity.some(entry => entry.resource_id === resourceDetail.id && entry.status === "completed"))}>{learningActivity.some(entry => entry.resource_id === resourceDetail.id && entry.status === "completed") ? "Reopen learning" : "Mark as completed"}</button>}
               {resourceDetail.paidPrice ? <div className="paid-resource-checkout-notice">
                 <strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:resourceDetail.paidPrice.currency || "INR"}).format(Number(resourceDetail.paidPrice.price_minor)/100)}</strong>
                 <p>This is a paid resource. Secure checkout is not available yet, so no payment can be made and access cannot be purchased here.</p>
@@ -1029,8 +1098,27 @@ function App() {
           />}
           {query.trim() && discoverCreators.length === 0 && creatorProfileResults.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Search size={26}/><h2>No results found</h2><p>We couldn't find creators or published resources for “{query.trim()}”. Try another name, topic or keyword.</p><button type="button" className="secondary-btn" onClick={() => setQuery("")}>Clear search</button></div>}
           {!query.trim() && discoverCreators.length === 0 && filtered.length === 0 && <div className="discover-no-results"><Compass size={26}/><h2>Nothing to discover yet</h2><p>When creators publish resources, their profiles and posts will appear here.</p></div>}
+        </section> : page === "My Learning" ? <section className="my-learning-page">
+          <div className="creator-dashboard-heading"><div><h1>My Learning</h1><p>Your personal space for saved resources, recent activity and learning progress.</p></div></div>
+          <div className="learning-tabs">{["Overview","Saved","Liked","In progress","Completed","Recent"].map(tab => <button key={tab} type="button" className={learningTab === tab ? "filter-chip selected" : "filter-chip"} onClick={() => setLearningTab(tab)}>{tab}</button>)}</div>
+          {(() => {
+            const progressItems = learningActivity.filter(entry => entry.status === "in_progress");
+            const completedItems = learningActivity.filter(entry => entry.status === "completed");
+            const recentItems = learningActivity;
+            const savedItems = resources.filter(item => saved.includes(item.id));
+            const likedItems = resources.filter(item => liked.includes(item.id));
+            const rows = learningTab === "Saved" ? savedItems : learningTab === "Liked" ? likedItems : learningTab === "In progress" ? progressItems.map(entry => entry.resource) : learningTab === "Completed" ? completedItems.map(entry => entry.resource) : learningTab === "Recent" ? recentItems.map(entry => entry.resource) : [...progressItems.map(entry => entry.resource), ...savedItems.filter(item => !progressItems.some(entry => entry.resource_id === item.id))];
+            return <>
+              {learningTab === "Overview" && <div className="learning-summary-grid"><div><span>In progress</span><strong>{progressItems.length}</strong></div><div><span>Completed</span><strong>{completedItems.length}</strong></div><div><span>Saved</span><strong>{savedItems.length}</strong></div><div><span>Liked</span><strong>{likedItems.length}</strong></div></div>}
+              {rows.length ? <div className="learning-resource-list">{rows.map(item => {
+                const progress = learningActivity.find(entry => entry.resource_id === item.id);
+                return <article className="learning-resource-row" key={item.id}><div className={"creator-resource-icon "+item.color}>{item.type === "Video" ? <PlayCircle size={20}/> : <FileText size={20}/>}</div><div className="learning-resource-copy"><strong>{item.title}</strong><span>{item.type} · {item.category}</span>{progress && <small>{progress.status === "completed" ? "Completed" : "In progress"} · Last opened {new Date(progress.last_opened_at).toLocaleDateString()}</small>}</div><button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>Open</button>{progress?.status === "completed" ? <button type="button" className="text-btn" onClick={() => markLearningCompleted(item.id, false)}>Reopen</button> : <button type="button" className="secondary-btn" onClick={() => markLearningCompleted(item.id, true)}>Mark complete</button>}</article>;
+              })}</div> : <div className="empty-state"><BookOpen size={25}/><strong>{learningTab === "Overview" ? "Your learning space is ready" : "Nothing here yet"}</strong><span>{learningTab === "Overview" ? "Open a resource to start building your learning history." : "Explore resources and save, like or open them to see them here."}</span><button type="button" className="primary-btn" onClick={() => go("Discover")}>Discover resources <ArrowRight size={15}/></button></div>}
+              {learningTab === "Overview" && <div className="learning-secondary-links"><span>Recently opened: {recentItems.length}</span><span>Completed learning: {completedItems.length}</span></div>}
+            </>;
+          })()}
         </section> : page === "Create" ? <section className="creator-dashboard">
-          <div className="creator-dashboard-heading"><div><h1>Studio</h1><p>Create, organize and publish learning resources.</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
+          <div className="creator-dashboard-heading"><div><h1>Studio</h1><p>Create, organize and publish learning resources.</p></div><button className="primary-btn" type="button" onClick={() => { setEditingDraftId(null); setEditingPublished(false); setSelectedFile(null); setForm({title:"",type:"notes",description:"",link:"",categoryId:"",storagePath:""}); setShowPublish(true); }}><Plus size={16}/> Create new</button></div>
           <div className="creator-dashboard-stats">
             <div><span>Created drafts</span><strong>{drafts.filter(item => item.status === "draft" || item.status === "rejected").length}</strong></div>
             <div><span>In review</span><strong>{drafts.filter(item => item.status === "pending_review").length}</strong></div>
@@ -1074,7 +1162,7 @@ function App() {
                   {profileStats.subscribers < 25 && <small>Paid listings unlock at 25 subscribers.</small>}
                   {price && price.status !== "active" && <small>Listing paused. Its content remains protected.</small>}
                 </div>
-                <button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button>
+                <div className="creator-published-actions"><button type="button" className="secondary-btn" onClick={() => openResourceDetail(item)}>View</button><button type="button" className="secondary-btn" onClick={() => openPublishedEditor(item)}>Edit</button><button type="button" className="settings-delete-btn compact-delete" onClick={() => deletePublishedResource(item)} disabled={deleteBusyId === item.id}>{deleteBusyId === item.id ? "Deleting…" : "Delete"}</button></div>
               </article>;
             })}</div> : <p className="creator-dashboard-empty">Approved resources will appear here and become visible in the community feed.</p>}
           </section></section> : page === "Moderation" && isModerator ? <section className="creator-dashboard moderation-dashboard">
@@ -1208,7 +1296,7 @@ function App() {
         {notificationsLoading ? <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>Loading notifications</h3><p>Checking your latest EduEarn activity…</p></div> : notifications.length ? <div className="notifications-list">{notifications.map(item => <button type="button" key={item.id} className={item.read_at ? "notification-item" : "notification-item unread"} onClick={() => openNotification(item)}><span className="notification-item-icon">{item.type === "resource_submitted" ? <ShieldCheck size={18}/> : item.type === "new_subscriber" ? <Users size={18}/> : <BookOpen size={18}/>}</span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.created_at).toLocaleString()}</small></span>{!item.read_at && <span className="notification-unread-dot" aria-label="Unread"/>}</button>)}</div> : <div className="notifications-empty"><span className="notifications-empty-icon"><Bell size={24}/></span><h3>You’re all caught up</h3><p>Updates about resource reviews and new subscribers will appear here.</p></div>}
       </section>
     </div>}
-    {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal auth-modal creator-create-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">{isAxionAdmin ? "OFFICIAL CONTENT" : "CREATOR STUDIO"}</span><h2>{editingDraftId ? "Edit resource" : isAxionAdmin ? "Create official resource" : "Create new resource"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); }} aria-label="Close"><X/></button></div><label>Title<input required minLength="3" maxLength="140" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Description<textarea required maxLength="1000" rows="4" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Explain what learners will find in this resource"/></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option><option value="link">Link</option><option value="other">Other</option></select></label><label>Category (optional)<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{!isAxionAdmin && <div className="creator-tier-notice"><strong>{myCreatorTier.name} creator tier · {profileStats.subscribers} subscribers</strong><p>{myCreatorTier.message}</p>{myCreatorTier.storage ? <p>EduEarn-hosted storage is unlocked for your account.</p> : <p>{Math.max(0, 100 - profileStats.subscribers)} more subscribers until hosted uploads unlock.</p>}</div> }<div className="creator-upload-choice"><label>Paste a resource link<input type="url" value={form.link} onChange={e => {setForm({...form,link:e.target.value});if(e.target.value)setSelectedFile(null);}} placeholder="Google Drive, OneDrive, Dropbox or another https:// link"/></label>{(isAxionAdmin || myCreatorTier.storage) ? <><span>OR</span><label>Add a file (PDF, PNG or JPEG · max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => {setSelectedFile(e.target.files?.[0] || null);if(e.target.files?.[0])setForm({...form,link:""});}}/></label></> : <p className="modal-disclaimer">EduEarn file uploads unlock at 100 subscribers. For now, share a cloud-drive link and check its viewer permissions.</p>}</div>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing file attached. Add a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected file: {selectedFile.name}</p>}<div className="creator-create-actions"><button className="secondary-btn" type="submit" value="draft" disabled={formBusy}>{formBusy ? "Saving…" : "Save as draft"}</button><button className="primary-btn" type="submit" value="publish" disabled={formBusy}>{formBusy ? "Publishing…" : isAxionAdmin ? "Publish" : "Submit for review"} <ArrowRight size={16}/></button></div>{!isAxionAdmin && <p className="modal-disclaimer">Published resources are reviewed by a moderator before appearing in Discover and the Home feed.</p>}</form></div>}
+    {showPublish && <div className="modal-backdrop" onClick={() => setShowPublish(false)}><form className="publish-modal auth-modal creator-create-modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">{isAxionAdmin ? "OFFICIAL CONTENT" : "CREATOR STUDIO"}</span><h2>{editingDraftId ? "Edit resource" : isAxionAdmin ? "Create official resource" : "Create new resource"}</h2></div><button type="button" className="icon-btn" onClick={() => { setShowPublish(false); setEditingDraftId(null); setEditingPublished(false); }} aria-label="Close"><X/></button></div><label>Title<input required minLength="3" maxLength="140" value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give your resource a clear title"/></label><label>Description<textarea required maxLength="1000" rows="4" value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Explain what learners will find in this resource"/></label><label>Type<select value={form.type} onChange={e => setForm({...form,type:e.target.value})}><option value="notes">Notes</option><option value="course">Course</option><option value="video">Video</option><option value="pdf">PDF</option><option value="link">Link</option><option value="other">Other</option></select></label><label>Category (optional)<select value={form.categoryId} onChange={e => setForm({...form,categoryId:e.target.value})}><option value="">Choose a category</option>{creatorCategories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{!isAxionAdmin && <div className="creator-tier-notice"><strong>{myCreatorTier.name} creator tier · {profileStats.subscribers} subscribers</strong><p>{myCreatorTier.message}</p>{myCreatorTier.storage ? <p>EduEarn-hosted storage is unlocked for your account.</p> : <p>{Math.max(0, 100 - profileStats.subscribers)} more subscribers until hosted uploads unlock.</p>}</div> }<div className="creator-upload-choice"><label>Paste a resource link<input type="url" value={form.link} onChange={e => {setForm({...form,link:e.target.value});if(e.target.value)setSelectedFile(null);}} placeholder="Google Drive, OneDrive, Dropbox or another https:// link"/></label>{(isAxionAdmin || myCreatorTier.storage) ? <><span>OR</span><label>Add a file (PDF, PNG or JPEG · max 10 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={e => {setSelectedFile(e.target.files?.[0] || null);if(e.target.files?.[0])setForm({...form,link:""});}}/></label></> : <p className="modal-disclaimer">EduEarn file uploads unlock at 100 subscribers. For now, share a cloud-drive link and check its viewer permissions.</p>}</div>{form.storagePath && !selectedFile && !form.link && <p className="modal-disclaimer">Existing file attached. Add a new file or link to replace it.</p>}{selectedFile && <p className="modal-disclaimer">Selected file: {selectedFile.name}</p>}<div className="creator-create-actions">{!editingPublished && <button className="secondary-btn" type="submit" value="draft" disabled={formBusy}>{formBusy ? "Saving…" : "Save as draft"}</button>}<button className="primary-btn" type="submit" value="publish" disabled={formBusy}>{formBusy ? "Saving…" : editingPublished ? (isAxionAdmin ? "Save changes" : "Save & resubmit for review") : isAxionAdmin ? "Publish" : "Submit for review"} <ArrowRight size={16}/></button></div>{!isAxionAdmin && <p className="modal-disclaimer">Published resources are reviewed by a moderator before appearing in Discover and the Home feed.</p>}</form></div>}
     {authOpen && <AuthModal initialMode={authMode} onClose={() => setAuthOpen(false)} onSignedIn={nextSession => {setSession(nextSession);loadPersonalActivity(nextSession?.user?.id);loadCreatorDrafts(nextSession?.user?.id);loadModerationQueue(nextSession?.user?.id);}}/>}{notice && <div className="toast" role="status"><Check size={17}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
   </div>;
 }
