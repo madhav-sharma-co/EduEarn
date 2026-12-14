@@ -2167,3 +2167,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   border-bottom-color: #cfd9e7 !important;
   box-shadow: 0 2px 10px rgba(24, 43, 72, .045);
 }
+
+/* Standalone email-link authentication screens. */
+.auth-flow-page{
+  min-height:100vh;
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:24px 16px;
+  background:#f3f6fb;
+}
+.auth-flow-page .auth-modal{
+  width:min(480px,100%);
+  max-height:calc(100dvh - 48px);
+  box-shadow:0 24px 70px rgba(24,43,72,.12);
+}
+:root[data-theme="dark"] .auth-flow-page{background:#0f1928}
+:root[data-theme="dark"] .auth-flow-page .auth-modal{
+  background:#172438;
+  border-color:#35445a;
+}
