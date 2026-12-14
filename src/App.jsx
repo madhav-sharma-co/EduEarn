@@ -846,7 +846,7 @@ function App() {
     if (purchasesError || (count || 0) > 0) { setDeleteBusyId(null); setNotice((count || 0) > 0 ? "This resource has purchase records and cannot be deleted." : "We couldn't verify purchase history, so the resource was not deleted."); return; }
     const priceResult = await supabase.from("resource_prices").delete().eq("resource_id", item.id).eq("creator_id", session.user.id);
     const deliveryResult = await supabase.from("resource_delivery_payload").delete().eq("resource_id", item.id).eq("creator_id", session.user.id);
-    if (priceResult.error || deliveryResult.error) { setDeleteBusyId(null); setNotice("We couldn't remove associated records. The resource was not deleted."); return; }
+    if (priceResult.error || deliveryResult.error) { const failure = priceResult.error || deliveryResult.error; setDeleteBusyId(null); setNotice("We couldn't remove associated records: " + failure.message + ". The resource was not deleted."); return; }
     const { error } = await supabase.from("resources").delete().eq("id", item.id).eq("creator_id", session.user.id);
     setDeleteBusyId(null);
     if (error) { setNotice("We couldn't delete this published resource. Please try again."); return; }
