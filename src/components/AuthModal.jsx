@@ -124,7 +124,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           onClose();
         } else {
           setConfirmationPending(true);
-          setMessage("Account created! Check your inbox for the EduEarn verification email. Open its Verify button to activate your account.");
+          setMessage("Signup request received! Your EduEarn profile will be created only after you open the email confirmation link. Check your inbox for the verification email.");
         }
       } else if (mode === "forgot") {
         const { error } = await supabase.functions.invoke("request-password-reset", {
@@ -210,7 +210,7 @@ export default function AuthModal({ onClose, onSignedIn, initialMode = "signup" 
           <button type="button" className={accountType === "creator" ? "active" : ""} aria-pressed={accountType === "creator"} onClick={() => setAccountType("creator")}><BookOpen size={15}/> Creator</button>
         </div>
         <label>Username<div className="auth-input"><AtSign size={16}/><input required minLength="3" maxLength="24" pattern="[A-Za-z0-9_]{3,24}" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="your_username"/></div><span className="auth-field-hint">3–24 characters. Letters, numbers and underscores only. Must be unique.</span></label>
-        <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div></label>
+        <label>Email<div className="auth-input"><Mail size={16}/><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></div><span className="auth-field-hint">We’ll send you a confirmation link. Your EduEarn profile and account will only be created after you open that link.</span></label>
         <label>Password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/></div></label>
         <label>Confirm password<div className="auth-input"><Lock size={16}/><input required minLength="8" type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter your password again"/></div></label>
         <label className="settings-confirm-check auth-terms-check"><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required/><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
