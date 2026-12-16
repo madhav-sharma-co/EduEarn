@@ -146,6 +146,7 @@ function App() {
   const [deleteEmailLinkSent, setDeleteEmailLinkSent] = useState(false);
   const [deleteEmailVerified, setDeleteEmailVerified] = useState(false);
   const [deleteChallengeId, setDeleteChallengeId] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const isAxionAdmin = session?.user?.id === AXION_ADMIN_USER_ID;
 
   useEffect(() => {
@@ -968,45 +969,24 @@ function App() {
     setNotice("A secure account-deletion link has been sent. It can only authorize deletion for five minutes.");
   }
 
-  async function deleteAccount(event) {
-    event.preventDefault();
-    if (!supabase || !session?.user || !deleteConfirmed || !deleteEmailVerified || !deleteChallengeId) return;
+  async function deleteAccount() {
+    setDeleteError("");
+    if (!supabase) { setDeleteError("Account service is unavailable. Please refresh and try again."); return; }
+    if (!session?.user) { setDeleteError("Your sign-in session is missing. Sign in again and request a new deletion email."); return; }
+    if (!deleteEmailVerified || !deleteChallengeId) { setDeleteError("Email verification is incomplete. Request a fresh deletion email and open its link."); return; }
+    if (!deleteConfirmed) { setDeleteError("Please tick the confirmation checkbox before deleting your account."); return; }
     setDeleteBusy(true);
-    const { data, error } = await supabase.functions.invoke("delete-account", {
-      body: { challenge_id: deleteChallengeId }
-    });
+    const { data, error } = await supabase.functions.invoke("delete-account", { body: { challenge_id: deleteChallengeId } });
     if (error || data?.success !== true) {
-      let detail = "";
-      try {
-        const response = error?.context;
-        if (response && typeof response.json === "function") {
-          const payload = await response.json();
-          detail = payload?.error || "";
-        }
-      } catch {}
-      setDeleteBusy(false);
-      setNotice(detail || error?.message || "The account was not deleted. Request a fresh email link and try again.");
-      return;
+      let detail = data?.error || "";
+      try { const response = error?.context; if (response && typeof response.clone === "function") { const payload = await response.clone().json(); detail = payload?.error || detail; } else if (response && typeof response.json === "function") { const payload = await response.json(); detail = payload?.error || detail; } } catch {}
+      setDeleteBusy(false); setDeleteError(detail || error?.message || "The server did not confirm deletion. Your account has not been deleted."); return;
     }
-
-    // The server has confirmed permanent Auth-user deletion. Clear the local
-    // browser session and reload so no stale React/session state can remain.
     await supabase.auth.signOut({ scope: "local" });
-    setSession(null);
-    setSaved([]);
-    setLiked([]);
-    setDrafts([]);
-    setIsModerator(false);
-    setReviewQueue([]);
-    setDeleteConfirmed(false);
-    setDeleteEmailVerified(false);
-    setDeleteChallengeId("");
-    setDeleteEmailLinkSent(false);
-    setSettingsOpen(false);
-    setDeleteBusy(false);
+    setSession(null); setSaved([]); setLiked([]); setDrafts([]); setIsModerator(false); setReviewQueue([]);
+    setDeleteConfirmed(false); setDeleteEmailVerified(false); setDeleteChallengeId(""); setDeleteEmailLinkSent(false); setSettingsOpen(false); setDeleteBusy(false);
     window.location.replace("/");
   }
-
   async function signOut() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
@@ -1048,6 +1028,7 @@ function App() {
       {deleteEmailVerified ? <>
         <label className="settings-confirm-check"><input type="checkbox" checked={deleteConfirmed} onChange={event => setDeleteConfirmed(event.target.checked)}/><span>I understand this action is permanent and want to delete my EduEarn account.</span></label>
         <button className="settings-delete-btn" type="button" onClick={deleteAccount} disabled={deleteBusy || !deleteConfirmed}>{deleteBusy ? "Deleting account…" : "Permanently delete account"} <Trash2 size={16}/></button>
+        {deleteError && <p role="alert" className="verification-error">{deleteError}</p>}
       </> : <a href="/" className="verification-home">Return to EduEarn</a>}
     </section>
   </main>;
