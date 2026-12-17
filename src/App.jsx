@@ -959,14 +959,25 @@ function App() {
       email: session.user.email,
       options: { shouldCreateUser: false, emailRedirectTo: redirectTo }
     });
-    setDeleteBusy(false);
     if (emailError) {
+      setDeleteBusy(false);
       setNotice(emailError.message || "We couldn't send the account deletion email.");
       return;
     }
+    // Force a genuinely fresh email-link session. If the user remains signed
+    // in, Supabase may retain the earlier auth_time and the server correctly
+    // rejects the deletion challenge as stale.
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+    if (signOutError) {
+      setDeleteBusy(false);
+      setNotice("The deletion email was sent, but we couldn't reset this device's sign-in session. Sign out, then open the email link.");
+      return;
+    }
+    setSession(null);
     setDeleteChallengeId(data.challenge_id);
     setDeleteEmailLinkSent(true);
-    setNotice("A secure account-deletion link has been sent. It can only authorize deletion for five minutes.");
+    setDeleteBusy(false);
+    setNotice("A secure deletion link has been sent. You have been signed out on this device; open the email link to verify again, then confirm within five minutes.");
   }
 
   async function deleteAccount() {
